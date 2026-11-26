@@ -42,7 +42,7 @@ html,body{margin:0;padding:0;background:#fff;color:#000;font-family:Arial,Helvet
 </head>
 <body>
 <section class="student-card" id="registrationCard" data-card-width-mm="160" data-card-height-mm="100" aria-label="KSHS student clearance card">
-<header class="header"><div class="crest" aria-label="Editable school logo area"><img src="{{School Logo}}" alt="School logo" onerror="this.style.display='none'"><span class="crest-placeholder">KSHS</span></div><div><div class="school">KAMPALA SCHOOL OF HEALTH SCIENCES</div><div class="heading">STUDENT CLEARANCE CARD</div></div></header>
+<header class="header"><div class="crest" aria-label="Editable school logo area"><img src="{{School Logo}}" alt="School logo" onload="this.nextElementSibling.style.display='none'" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span class="crest-placeholder">KSHS</span></div><div><div class="school">KAMPALA SCHOOL OF HEALTH SCIENCES</div><div class="heading">STUDENT CLEARANCE CARD</div></div></header>
 <div class="main">
 <div class="details">
 <div class="line"><span class="label">Name:</span><span class="value">{{Student Name}}</span></div>
