@@ -10150,6 +10150,18 @@
             }
           },
 
+          getUploadedLogo: function () {
+            let dataUrl = this.uploadedLogoDataUrl || "";
+            let name = this.uploadedLogoName || "Uploaded school logo";
+            try {
+              dataUrl = dataUrl || localStorage.getItem("joesStudio.customLogo.dataUrl") || "";
+              name = localStorage.getItem("joesStudio.customLogo.name") || name;
+            } catch (error) {
+              // Keep the in-memory preview available when browser storage is disabled.
+            }
+            return { dataUrl, name };
+          },
+
           renderGallery: function () {
             const grid = document.getElementById("templateGrid");
             const categoryBar = document.getElementById("templateCategoryBar");
@@ -10222,7 +10234,8 @@
               const preview = document.createElement("div");
               preview.className = "relative h-32 sm:h-36 rounded-lg overflow-hidden flex items-center justify-center bg-slate-50 border border-slate-100";
               const image = document.createElement("img");
-              image.src = item.thumbnail || "./templates/previews/letterhead.svg";
+              const uploadedLogo = item.type === "logo-upload" ? this.getUploadedLogo() : null;
+              image.src = (uploadedLogo && uploadedLogo.dataUrl) || item.thumbnail || "./templates/previews/letterhead.svg";
               image.alt = item.name + " preview";
               image.loading = "lazy";
               image.decoding = "async";
@@ -10252,8 +10265,14 @@
               const action = document.createElement("div");
               action.className = "mt-auto pt-1 text-[11px] font-semibold text-blue-700";
               action.textContent = item.type === "logo-asset" ? "Insert into current canvas →" :
-                item.type === "logo-upload" ? "Choose an image →" :
+                item.type === "logo-upload" ? (uploadedLogo && uploadedLogo.dataUrl ? "✓ Uploaded — click to insert →" : "Choose an image →") :
                 item.type === "blank" ? "Start designing →" : "Open editable template →";
+              if (item.type === "logo-upload" && uploadedLogo && uploadedLogo.dataUrl) {
+                const uploadedState = document.createElement("p");
+                uploadedState.className = "text-[10px] font-semibold text-emerald-700";
+                uploadedState.textContent = "Logo uploaded: " + uploadedLogo.name;
+                card.appendChild(uploadedState);
+              }
 
               card.append(preview, title, description, action);
               if (item.sourceName && item.sourceUrl) {
@@ -10299,7 +10318,12 @@
               return;
             }
             if (item.type === "logo-upload") {
-              this.uploadLogoAsset();
+              const uploaded = this.getUploadedLogo();
+              if (uploaded.dataUrl) {
+                await this.insertLogoAsset({ name: uploaded.name, src: "local-upload" }, uploaded.dataUrl);
+              } else {
+                this.uploadLogoAsset();
+              }
               return;
             }
             if (item.type === "svg-template") {
@@ -10456,7 +10480,23 @@
               }
               const reader = new FileReader();
               reader.onload = () => {
-                this.insertLogoAsset({ name: file.name.replace(/\.[^.]+$/, ""), src: "local-upload" }, reader.result);
+                const logoName = file.name.replace(/\.[^.]+$/, "");
+                const dataUrl = String(reader.result || "");
+                if (!dataUrl.startsWith("data:image/")) {
+                  Utils.toast("The selected file did not produce a valid image preview.", "error");
+                  return;
+                }
+                this.uploadedLogoDataUrl = dataUrl;
+                this.uploadedLogoName = logoName;
+                try {
+                  localStorage.setItem("joesStudio.customLogo.dataUrl", dataUrl);
+                  localStorage.setItem("joesStudio.customLogo.name", logoName);
+                } catch (error) {
+                  // Large images still preview and insert during this browser session.
+                  console.warn("Logo preview could not be persisted in browser storage.", error);
+                }
+                this.renderGallery();
+                Utils.toast("Logo uploaded. Its preview is now visible in the Your Own Logo box. Select that box again to insert it into the canvas.", "success");
               };
               reader.onerror = () => Utils.toast("The selected logo could not be read.", "error");
               reader.readAsDataURL(file);
