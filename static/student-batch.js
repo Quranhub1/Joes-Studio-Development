@@ -569,9 +569,12 @@
     // KSHS templates use #exam-card / .card-container, while custom templates
     // may use one of the other supported card selectors.
     findHtmlCardRoot(doc) {
+      // Include the registration-card selectors used by uploaded school templates.
+      // In particular, KSHS uses #registrationCard.card-surface; without these
+      // selectors the parser falls back to <body> and captures the toolbar too.
       return doc.querySelector(
-        "#exam-card, [data-card], .card-container, .exam-card, .student-card, " +
-        "#student-card, .id-card, #id-card, .card"
+        "#registrationCard, .card-surface, #exam-card, [data-card], .card-container, " +
+        ".exam-card, .student-card, #student-card, .id-card, #id-card, .card"
       ) || doc.body;
     },
 
@@ -808,8 +811,10 @@
     fieldAlias(value) {
       const key = this.normalize(value);
       const groups = [
-        ["fullname", "studentfullname", "studentname", "nameofstudent", "employeefullname", "employeename"],
+        ["name", "fullname", "student", "studentfullname", "studentname", "nameofstudent", "employeefullname", "employeename"],
         ["studentid", "studentnumber", "admissionnumber", "admissionno", "registrationnumber", "registrationno", "regnumber", "regno", "indexnumber", "indexno", "matricnumber", "matricno"],
+        ["course", "coursename", "studycourse", "program", "programme", "studyprogram", "studyprogramme"],
+        ["logo", "badge", "schoollogo", "institutionlogo", "schoolbadge", "crest", "emblem", "seal"],
         ["dateofbirth", "birthdate", "dob"],
         ["class", "classname", "grade", "yeargroup", "formclass"],
         ["school", "schoolname", "institution", "institutionname"],
@@ -908,21 +913,27 @@
           : "";
 
         if (this.isBadgeField(field)) {
-          const fileName = this.state.badgeFile?.name || "Using template logo";
+          const fileName = this.state.badgeFile?.name || "Excel logo or template logo";
           const buttonText = this.state.badgeDataUrl ? "Replace Logo" : "Upload Custom Logo";
           const preview = this.state.badgeDataUrl
             ? '<img src="' + this.imageSourceForTemplate(this.state.badgeDataUrl) + '" alt="" class="h-10 w-10 object-contain rounded border border-slate-200 bg-white p-1">'
             : '<div class="h-10 w-10 rounded border border-dashed border-slate-300 bg-white flex items-center justify-center"><i class="ph ph-image text-slate-300"></i></div>';
+          const selectedLogoHeader = this.state.mapping[field] || "";
+          const logoOptions = '<option value="">Use template logo / upload</option>' + options.replace(
+            '<option value="' + escapeHtml(selectedLogoHeader) + '">',
+            '<option value="' + escapeHtml(selectedLogoHeader) + '" selected>'
+          );
 
           return '<div class="grid grid-cols-[minmax(130px,1fr)_minmax(160px,1fr)] items-center gap-3 py-2 border-b border-slate-100 last:border-0">' +
             '<div class="min-w-0"><div class="font-mono text-[11px] text-slate-700 truncate">{{' + escapeHtml(field) + '}}</div>' +
-            '<div class="text-[9px] text-slate-400">School Badge / Logo (Optional upload)</div></div>' +
-            '<div class="flex items-center gap-2 min-w-0">' +
-            preview +
+            '<div class="text-[9px] text-slate-400">School Logo / Badge (Excel column or optional upload)</div></div>' +
+            '<div class="flex flex-col gap-2 min-w-0">' +
+            '<select class="student-batch-map-select w-full border rounded-lg p-2 bg-white text-xs" data-template-field="' + escapeHtml(field) + '">' + logoOptions + '</select>' +
+            '<div class="flex items-center gap-2 min-w-0">' + preview +
             '<button type="button" class="student-batch-badge-button flex-1 min-w-0 border rounded-lg px-3 py-2 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50" data-template-field="' + escapeHtml(field) + '">' +
             '<i class="ph ph-upload-simple mr-1"></i>' + buttonText + '</button>' +
             '<span class="text-[9px] text-slate-400 truncate max-w-[110px]" title="' + escapeHtml(fileName) + '">' + escapeHtml(fileName) + '</span>' +
-            '</div>' +
+            '</div></div>' +
             '</div>';
         }
 
@@ -1329,11 +1340,17 @@
     },
 
     resolveValue(row, field) {
-      // Badge artwork is supplied by the mapping panel, not by Excel.
-      // Every badge field in the selected HTML template uses this uploaded PNG.
-      if (this.isBadgeField(field)) return this.state.badgeDataUrl || "";
-
+      // A manually uploaded school logo takes priority. Otherwise allow the
+      // mapped Excel Logo/Badge column to provide a URL or photo filename.
       const header = this.state.mapping[field];
+      if (this.isBadgeField(field)) {
+        if (this.state.badgeDataUrl) return this.state.badgeDataUrl;
+        if (header && row[header] !== undefined) return row[header];
+        if (row[field] !== undefined) return row[field];
+        const logoHeader = this.findHeader(field);
+        return logoHeader && row[logoHeader] !== undefined ? row[logoHeader] : "";
+      }
+
       if (header && row[header] !== undefined) return row[header];
       if (row[field] !== undefined) return row[field];
       const h = this.findHeader(field);
@@ -1370,7 +1387,7 @@
         return row.__embeddedPhoto;
       }
 
-      if (!value) return row?.__embeddedPhoto || "";
+      if (!value) return this.isStudentPhotoField(field) ? (row?.__embeddedPhoto || "") : "";
 
       const raw = String(value).trim();
       if (/^(data:|blob:|https?:)/i.test(raw)) return raw;
@@ -1487,7 +1504,9 @@
 
       let resolved = "";
       if (isBadge) {
-        resolved = this.state.badgeDataUrl || (el.getAttribute("src") || "");
+        resolved = this.state.badgeDataUrl ||
+          await this.resolvePhoto(value, row, field) ||
+          (el.getAttribute("src") || "");
       } else {
         resolved = await this.resolvePhoto(value, row, field);
       }
@@ -1551,27 +1570,34 @@
         const bindSrc = img.getAttribute("data-bind-src") || "";
         const idAttr = String(img.id || "");
         const classAttr = String(img.className || "");
+        const boundField = img.getAttribute("data-bind") || img.getAttribute("data-field") || bindSrc || "";
+        const badgeField = boundField || idAttr || "logo";
+        const photoMatch = srcAttr.match(/{{\s*([^{}]+?)\s*}}/);
+        const photoField = photoMatch?.[1]?.trim() || boundField || "photo";
 
-        const isBadge = this.isBadgeField(idAttr) ||
-          this.isBadgeField(bindSrc) ||
+        const isBadge = this.isBadgeField(badgeField) ||
+          this.isBadgeField(idAttr) ||
           this.isBadgeField(classAttr) ||
           /badge|logo/i.test(srcAttr);
 
-        const isPhoto = this.isStudentPhotoField(idAttr) ||
-          this.isStudentPhotoField(bindSrc) ||
+        const isPhoto = this.isStudentPhotoField(photoField) ||
+          this.isStudentPhotoField(idAttr) ||
           this.isStudentPhotoField(classAttr) ||
           /photo|picture/i.test(srcAttr) ||
           srcAttr.includes("{{");
 
         if (isBadge) {
-          if (this.state.badgeDataUrl) {
-            img.setAttribute("src", this.imageSourceForTemplate(this.state.badgeDataUrl));
+          const logoValue = this.resolveValue(row, badgeField);
+          const logoData = await this.resolvePhoto(logoValue, row, badgeField);
+          if (logoData) {
+            img.setAttribute("src", this.imageSourceForTemplate(logoData));
+            img.style.display = "block";
+            img.removeAttribute("alt");
+          } else if (!srcAttr) {
+            img.style.display = "none";
           }
-          img.style.display = "block";
-          img.removeAttribute("alt");
         } else if (isPhoto) {
-          const match = srcAttr.match(/{{\s*([^{}]+?)\s*}}/) || [null, bindSrc || "photo"];
-          const field = match[1] ? match[1].trim() : "photo";
+          const field = photoField;
           const photoData = await this.resolvePhoto(this.resolveValue(row, field), row, field);
 
           const placeholder = body.querySelector(".photo-placeholder, #photo-placeholder, #out-photo-placeholder");
@@ -1622,9 +1648,18 @@
 
         const bind = el.getAttribute("data-bind") || el.getAttribute("data-field");
         if (bind) {
+          // File pickers are editor controls, not printable data targets.
+          if (el.matches("input[type='file']")) continue;
           const value = this.resolveValue(row, bind);
           if (this.isImageField(bind)) {
             await this.putImageIntoBoundElement(el, value, bind, row, options);
+          } else if (el.matches("input, textarea, select")) {
+            const inputType = String(el.getAttribute("type") || "").toLowerCase();
+            if (inputType === "checkbox" || inputType === "radio") {
+              el.checked = /^(?:1|true|yes|y|checked|on)$/i.test(String(value ?? "").trim());
+            } else {
+              el.value = String(this.displayValue(row, bind) ?? "");
+            }
           } else {
             el.textContent = this.displayValue(row, bind);
           }

@@ -6,6 +6,7 @@ module.exports=async function(req,res){
  try{
   const b=L.bodyOf(req),action=String(b.action||""),{user,isAdmin}=await L.requireUser(req);await L.ensureProfile(user);
   if(action==="status"){const[s,u]=await Promise.all([L.subscriptionFor(user.id),L.usageFor(user.id)]);return L.json(res,200,L.publicStatus(user,isAdmin,s,u));}
+  if(!isAdmin&&!["request_payment","payment_history"].includes(action)){const current=await L.subscriptionFor(user.id);if(current.plan!=="free"&&(current.status!=="active"||!current.expires_at||new Date(current.expires_at).getTime()<=Date.now()))return L.json(res,403,{error:"Your subscription has expired. Renew your plan and wait for administrator approval to unlock workspace tools."});}
   if(action==="request_payment"){
    const p=L.planInfo(String(b.plan||""));if(!p)return L.json(res,400,{error:"Choose a valid plan."});
    const reference=String(b.payment_reference||"").trim().slice(0,120);if(!reference)return L.json(res,400,{error:"Enter the mobile-money transaction/reference ID after sending payment."});
@@ -117,7 +118,16 @@ module.exports=async function(req,res){
     L.db("subscriptions?select=*&limit=500")
    ]);
    const byUser=Object.fromEntries((subscriptions||[]).map(s=>[s.user_id,s]));
-   return L.json(res,200,{users:(profiles||[]).map(p=>({...p,is_admin:String(p.email||"").toLowerCase()===L.ADMIN_EMAIL,subscription:byUser[p.id]||null}))});
+   const now=Date.now();
+   return L.json(res,200,{users:(profiles||[]).map(p=>{
+    const is_admin=String(p.email||"").toLowerCase()===L.ADMIN_EMAIL;
+    const raw=byUser[p.id]||{user_id:p.id,plan:"free",status:"active",starts_at:null,expires_at:null};
+    const expiry=raw.expires_at?new Date(raw.expires_at).getTime():null;
+    const paidActive=!is_admin&&["pro","business","institution"].includes(raw.plan)&&raw.status==="active"&&expiry!==null&&expiry>now;
+    const current_plan=is_admin?"administrator":paidActive?raw.plan:"free";
+    const plan_status=is_admin?"permanent":paidActive?"active":raw.plan!=="free"&&(raw.status==="expired"||(expiry!==null&&expiry<=now))?"expired":"free";
+    return {...p,is_admin,subscription:raw,current_plan,plan_status,plan_expires_at:paidActive?raw.expires_at:null,previous_plan:!paidActive&&raw.plan!=="free"?raw.plan:null};
+   })});
   }
   if(action==="admin_set_ban"){
    if(!isAdmin)return L.json(res,403,{error:"Administrator access required."});

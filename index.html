@@ -26,7 +26,7 @@
     <script src="./static/jszip.min.js?v=20261022"></script>
     <script src="./static/idb-keyval.umd.js"></script>
     <script src="./static/bwip-js.min.js"></script>
-    <script src="static/student-ai-upscaler.js?v=20261023-realesr1"></script><script src="static/student-photo-enhancer.js?v=20261024-whitebgfix2"></script><script src="./static/student-batch.js?v=20261024-batch-zipmap1"></script><script src="./static/monetization-config.js?v=20261023-api-base1"></script><script src="./static/monetization.js?v=20261024-monetization-expansion1"></script>
+    <script src="static/student-ai-upscaler.js?v=20261023-realesr1"></script><script src="static/student-photo-enhancer.js?v=20261024-whitebgfix2"></script><script src="./static/student-batch.js?v=20261024-batch-zipmap1"></script><script src="./static/monetization-config.js?v=20261023-api-base1"></script><script src="./static/monetization.js?v=20261025-expired-plan-lock1"></script>
     <link rel="preload" href="./static/SourceHanSerifCN-Bold.ttf" as="font" type="font/ttf" crossorigin />
     <style>
       /* Hide base scrollbar */
@@ -548,7 +548,7 @@
 </head>
 
   <body class="bg-gray-50 h-screen flex flex-col text-slate-700 font-sans overflow-hidden">
-    <button id="jsmAccountFallback" type="button" aria-label="Open account sign in" onclick="(function(b){try{if(window.JoesStudioMonetization&&typeof window.JoesStudioMonetization.open==='function'){window.JoesStudioMonetization.open();return;}if(b.dataset.retrying==='true')return;b.dataset.retrying='true';b.textContent='Opening account…';var s=document.createElement('script');s.src='./static/monetization.js?v=20261024-account-recovery1';s.onload=function(){b.dataset.retrying='false';if(window.JoesStudioMonetization&&typeof window.JoesStudioMonetization.open==='function'){window.JoesStudioMonetization.open();}else{b.textContent='Sign in unavailable — refresh page';}};s.onerror=function(){b.dataset.retrying='false';b.textContent='Sign in unavailable — refresh page';};document.head.appendChild(s);}catch(e){b.textContent='Sign in unavailable — refresh page';}})(this)">Sign in / Account</button>
+    <button id="jsmAccountFallback" type="button" aria-label="Open Account and Plans" onclick="(function(b){try{if(window.JoesStudioMonetization&&typeof window.JoesStudioMonetization.open==='function'){window.JoesStudioMonetization.open();return;}if(b.dataset.retrying==='true')return;b.dataset.retrying='true';b.textContent='Opening account…';var s=document.createElement('script');s.src='./static/monetization.js?v=20261025-expired-plan-lock1';s.onload=function(){b.dataset.retrying='false';if(window.JoesStudioMonetization&&typeof window.JoesStudioMonetization.open==='function'){window.JoesStudioMonetization.open();}else{b.textContent='Sign in unavailable — refresh page';}};s.onerror=function(){b.dataset.retrying='false';b.textContent='Sign in unavailable — refresh page';};document.head.appendChild(s);}catch(e){b.textContent='Sign in unavailable — refresh page';}})(this)">Account &amp; Plans</button>
 
     <div id="welcomeModal" class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop transition-opacity duration-300 p-3">
       <div class="bg-white w-[1120px] h-[720px] max-w-[97vw] max-h-[96vh] rounded-2xl shadow-2xl flex overflow-hidden">
@@ -639,9 +639,20 @@
           <img src="./static/addme.jpg" alt="Contact Author" class="w-48 h-48 object-contain rounded-lg" />
         </div>
 
-        <div class="space-y-1">
-          <p class="text-sm font-medium text-slate-700">Scan QR to add WeChat</p>
-          <p class="text-sm text-slate-400">Feedback · Chat</p>
+        <div class="space-y-3 text-left mt-3">
+          <p class="text-sm text-slate-500 text-center">Contact the Joes Studio administrator for support, account, payment, or technical issues.</p>
+          <a href="https://wa.me/256756454646" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 px-3 py-3 text-green-800 hover:bg-green-100 transition">
+            <i class="ph ph-whatsapp-logo text-2xl"></i>
+            <span><span class="block text-sm font-semibold">WhatsApp Admin</span><span class="block text-sm">0756454646</span></span>
+          </a>
+          <a href="tel:0749846848" class="flex items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-3 text-blue-800 hover:bg-blue-100 transition">
+            <i class="ph ph-phone-call text-2xl"></i>
+            <span><span class="block text-sm font-semibold">Call Admin</span><span class="block text-sm">0749846848</span></span>
+          </a>
+          <a href="mailto:kaigwaakram123@gmail.com" class="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-slate-800 hover:bg-slate-100 transition">
+            <i class="ph ph-envelope-simple text-2xl"></i>
+            <span class="min-w-0"><span class="block text-sm font-semibold">Email Admin</span><span class="block text-sm break-all">kaigwaakram123@gmail.com</span></span>
+          </a>
         </div>
       </div>
     </div>
@@ -10112,7 +10123,7 @@
         
         templates: {
           data: [],
-          activeCategory: "All",
+          activeCategory: "Certificates",
           searchTerm: "",
 
           init: async function () {
@@ -10137,6 +10148,18 @@
               if (grid) grid.innerHTML = '<p class="col-span-full p-6 text-sm text-red-600">The template library could not be loaded. Check the local templates folder and reload.</p>';
               Utils.toast("Template loading failed", "error");
             }
+          },
+
+          getUploadedLogo: function () {
+            let dataUrl = this.uploadedLogoDataUrl || "";
+            let name = this.uploadedLogoName || "Uploaded school logo";
+            try {
+              dataUrl = dataUrl || localStorage.getItem("joesStudio.customLogo.dataUrl") || "";
+              name = localStorage.getItem("joesStudio.customLogo.name") || name;
+            } catch (error) {
+              // Keep the in-memory preview available when browser storage is disabled.
+            }
+            return { dataUrl, name };
           },
 
           renderGallery: function () {
@@ -10211,7 +10234,8 @@
               const preview = document.createElement("div");
               preview.className = "relative h-32 sm:h-36 rounded-lg overflow-hidden flex items-center justify-center bg-slate-50 border border-slate-100";
               const image = document.createElement("img");
-              image.src = item.thumbnail || "./templates/previews/letterhead.svg";
+              const uploadedLogo = item.type === "logo-upload" ? this.getUploadedLogo() : null;
+              image.src = (uploadedLogo && uploadedLogo.dataUrl) || item.thumbnail || "./templates/previews/letterhead.svg";
               image.alt = item.name + " preview";
               image.loading = "lazy";
               image.decoding = "async";
@@ -10228,7 +10252,8 @@
               type.className = "absolute bottom-2 left-2 rounded-full px-2 py-0.5 bg-white/95 text-slate-600 text-[9px] font-bold uppercase tracking-wide border border-slate-200 shadow-sm";
               type.textContent = item.type === "logo-asset" ? "Official logo asset" :
                 item.type === "logo-upload" ? "Your own logo" :
-                item.type === "blank" ? "Blank canvas" : (item.category || "Template");
+                item.type === "blank" ? "Blank canvas" :
+                item.type === "svg-template" ? "Original SVG artwork" : (item.category || "Template");
               preview.appendChild(type);
 
               const title = document.createElement("h3");
@@ -10240,8 +10265,14 @@
               const action = document.createElement("div");
               action.className = "mt-auto pt-1 text-[11px] font-semibold text-blue-700";
               action.textContent = item.type === "logo-asset" ? "Insert into current canvas →" :
-                item.type === "logo-upload" ? "Choose an image →" :
+                item.type === "logo-upload" ? (uploadedLogo && uploadedLogo.dataUrl ? "✓ Uploaded — click to insert →" : "Choose an image →") :
                 item.type === "blank" ? "Start designing →" : "Open editable template →";
+              if (item.type === "logo-upload" && uploadedLogo && uploadedLogo.dataUrl) {
+                const uploadedState = document.createElement("p");
+                uploadedState.className = "text-[10px] font-semibold text-emerald-700";
+                uploadedState.textContent = "Logo uploaded: " + uploadedLogo.name;
+                card.appendChild(uploadedState);
+              }
 
               card.append(preview, title, description, action);
               if (item.sourceName && item.sourceUrl) {
@@ -10254,6 +10285,23 @@
                 source.addEventListener("click", (event) => event.stopPropagation());
                 source.addEventListener("keydown", (event) => event.stopPropagation());
                 card.appendChild(source);
+              }
+              if (item.type === "svg-template" && (item.license || item.creator)) {
+                const attribution = document.createElement("p");
+                attribution.className = "text-[10px] leading-4 text-slate-500";
+                attribution.textContent = [item.license || "Licence not listed", item.creator ? "by " + item.creator : ""].filter(Boolean).join(" · ");
+                card.appendChild(attribution);
+                if (item.licenseUrl) {
+                  const licenseLink = document.createElement("a");
+                  licenseLink.href = item.licenseUrl;
+                  licenseLink.target = "_blank";
+                  licenseLink.rel = "noopener noreferrer";
+                  licenseLink.className = "text-[10px] text-blue-700 hover:underline";
+                  licenseLink.textContent = "View licence";
+                  licenseLink.addEventListener("click", (event) => event.stopPropagation());
+                  licenseLink.addEventListener("keydown", (event) => event.stopPropagation());
+                  card.appendChild(licenseLink);
+                }
               }
               grid.appendChild(card);
             });
@@ -10270,7 +10318,16 @@
               return;
             }
             if (item.type === "logo-upload") {
-              this.uploadLogoAsset();
+              const uploaded = this.getUploadedLogo();
+              if (uploaded.dataUrl) {
+                await this.insertLogoAsset({ name: uploaded.name, src: "local-upload" }, uploaded.dataUrl);
+              } else {
+                this.uploadLogoAsset();
+              }
+              return;
+            }
+            if (item.type === "svg-template") {
+              await this.loadSvgTemplate(item);
               return;
             }
             if (item.type === "blank" || !item.url) {
@@ -10296,6 +10353,83 @@
               App.ui.hideLoading();
             } finally {
               if (!projectLoaderOwnsLoading) App.ui.hideLoading();
+            }
+          },
+
+          loadSvgTemplate: async function (item) {
+            App.ui.showLoading("Opening " + item.name + "...");
+            try {
+              await App.dataSource.close();
+              const response = await fetch(item.url, { cache: "no-cache" });
+              if (!response.ok) throw new Error("SVG template HTTP " + response.status);
+              const svgText = await response.text();
+              if (!/<svg[\\s>]/i.test(svgText.slice(0, 2000))) {
+                throw new Error("The bundled file is not a valid SVG template.");
+              }
+
+              // Use the normal blank-page setup, then import the downloaded SVG as
+              // editable Fabric vector artwork. Text that the source converted to
+              // outlines remains vector artwork; users can add normal editable text.
+              const defaults = {
+                paperSize: "A4",
+                paperOrientation: true,
+                marginTop: 25,
+                marginBottom: 25,
+                marginLeft: 20,
+                marginRight: 20,
+                paperBgColor: "#ffffff"
+              };
+              App.paper.changeType("blank", true);
+              Object.entries(defaults).forEach(([key, value]) => {
+                const element = document.getElementById(key);
+                if (element) element.type === "checkbox" ? (element.checked = value) : (element.value = value);
+              });
+              App.paper.updateSize();
+              App.canvas.clear();
+              App.paper.drawPaper();
+
+              await new Promise((resolve, reject) => {
+                fabric.loadSVGFromString(svgText, (objects, options) => {
+                  try {
+                    const validObjects = (objects || []).filter(Boolean);
+                    if (!validObjects.length) throw new Error("The SVG contains no editable vector objects.");
+                    const artwork = fabric.util.groupSVGElements(validObjects, options || {});
+                    const targetWidth = App.canvas.getWidth() * 0.94;
+                    const targetHeight = App.canvas.getHeight() * 0.9;
+                    const sourceWidth = Math.max(1, artwork.width || options?.width || targetWidth);
+                    const sourceHeight = Math.max(1, artwork.height || options?.height || targetHeight);
+                    const scale = Math.min(targetWidth / sourceWidth, targetHeight / sourceHeight);
+                    artwork.set({
+                      originX: "center",
+                      originY: "center",
+                      left: App.canvas.getWidth() / 2,
+                      top: App.canvas.getHeight() / 2,
+                      scaleX: scale,
+                      scaleY: scale,
+                      selectable: true,
+                      evented: true,
+                      objectCaching: false
+                    });
+                    artwork.setCoords();
+                    App.canvas.add(artwork);
+                    App.canvas.setActiveObject(artwork);
+                    App.canvas.requestRenderAll();
+                    App.ui.hideModal("welcomeModal");
+                    App.ui.updateLayerList();
+                    App.ui.updateInspector();
+                    App.history.reset();
+                    resolve();
+                  } catch (error) {
+                    reject(error);
+                  }
+                });
+              });
+              Utils.toast("Template opened. Select the vector artwork to resize, recolour or ungroup it; add editable text with the text tools.", "success");
+            } catch (error) {
+              console.error("SVG template loading failed", item.url, error);
+              Utils.toast("Could not open " + item.name + ". " + (error.message || ""), "error");
+            } finally {
+              App.ui.hideLoading();
             }
           },
 
@@ -10346,7 +10480,23 @@
               }
               const reader = new FileReader();
               reader.onload = () => {
-                this.insertLogoAsset({ name: file.name.replace(/\.[^.]+$/, ""), src: "local-upload" }, reader.result);
+                const logoName = file.name.replace(/\.[^.]+$/, "");
+                const dataUrl = String(reader.result || "");
+                if (!dataUrl.startsWith("data:image/")) {
+                  Utils.toast("The selected file did not produce a valid image preview.", "error");
+                  return;
+                }
+                this.uploadedLogoDataUrl = dataUrl;
+                this.uploadedLogoName = logoName;
+                try {
+                  localStorage.setItem("joesStudio.customLogo.dataUrl", dataUrl);
+                  localStorage.setItem("joesStudio.customLogo.name", logoName);
+                } catch (error) {
+                  // Large images still preview and insert during this browser session.
+                  console.warn("Logo preview could not be persisted in browser storage.", error);
+                }
+                this.renderGallery();
+                Utils.toast("Logo uploaded. Its preview is now visible in the Your Own Logo box. Select that box again to insert it into the canvas.", "success");
               };
               reader.onerror = () => Utils.toast("The selected logo could not be read.", "error");
               reader.readAsDataURL(file);
@@ -10740,5 +10890,15 @@
     <script src="./static/offline-status.js?v=20261024-offline1" defer></script>
     <script src="./static/pwa-install.js?v=20261024-pwa1" defer></script>
     <script src="./static/reload-popup.js?v=20261024-stylish2" defer></script>
+    <script src="./static/offline-status.js?v=20261025-cachefix1" defer></script>
+    <script>
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("./sw.js").catch(function (error) {
+            console.warn("Joes Studio offline support could not be enabled:", error);
+          });
+        });
+      }
+    </script>
   </body>
 </html>
