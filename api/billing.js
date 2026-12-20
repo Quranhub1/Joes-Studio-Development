@@ -36,7 +36,6 @@ module.exports=async function(req,res){
    const quotaUserId=mapping?.owner_id||user.id;
    const rpc=action==="complete_batch"?"complete_batch_action_v3":"release_batch_action_v3";
    const result=await L.db("rpc/"+rpc,{method:"POST",body:{p_user_id:quotaUserId,p_reservation_id:reservationId}});
-   if(mapping)await L.db("institution_team_batch_reservations?reservation_id=eq."+encodeURIComponent(reservationId),{method:"DELETE",prefer:"return=minimal"});
    return L.json(res,200,{ok:true,result});
   }
   if(action==="request_credits"){
