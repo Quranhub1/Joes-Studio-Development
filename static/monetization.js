@@ -97,7 +97,7 @@ async function renderTeamWorkspace(){
   if(t.is_owner||d.can_invite){
    const form=make("div",{class:"jsm-admin-user"});form.append(make("h3",{},"Invite a team member"));
    const email=make("input",{type:"email",name:"team_email",placeholder:"member@institution.org",autocomplete:"email","aria-label":"Member email"});
-   const role=make("select",{name:"team_role","aria-label":"Member role"});[["admin","Administrator"],["editor","Editor"],["viewer","Viewer"]].forEach(([v,l])=>role.append(make("option",{value:v},l)));
+   const role=make("select",{name:"team_role","aria-label":"Member role"});[["admin","Administrator"],["editor","Editor"],["viewer","Viewer"]].forEach(([v,l])=>role.append(make("option",{value:v},l)));role.value="editor";
    const send=make("button",{class:"primary","data-jsm":"team-invite",type:"button"},"Send invitation");
    form.append(email,role,send,make("p",{class:"muted"},"Admin: invite and generate. Editor: generate and print. Viewer: can view the team roster but cannot generate or print batches. Local canvas tools remain separate. The owner controls roles and removals."));
    host.append(form);
