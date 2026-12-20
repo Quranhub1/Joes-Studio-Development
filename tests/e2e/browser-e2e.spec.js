@@ -100,6 +100,7 @@ test("browser: institutional workspace, role management and real PDF card genera
  },{template,csv});
  await page.waitForFunction(()=>window.JoesStudentBatch?.state?.rows?.length===2);
  await page.waitForFunction(()=>document.getElementById("studentBatchGenerate")&&!document.getElementById("studentBatchGenerate").disabled);
+ await page.evaluate(()=>document.getElementById("joes-pwa-install-card")?.remove());
  const downloadPromise=page.waitForEvent("download",{timeout:60000});
  await page.locator("#studentBatchGenerate").click();
  const download=await downloadPromise;
