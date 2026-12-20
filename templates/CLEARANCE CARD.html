@@ -329,22 +329,28 @@
   <label for="joesExistingTemplate">Choose an existing Joes Studio template</label>
   <select id="joesExistingTemplate"><option value="">Loading template library…</option></select>
   <button id="joesLoadSelected" type="button" disabled>Load template in Batch Generator</button>
-  <small id="joesTemplateStatus">Choose a design to load it into the Student Batch Generator. Your Excel file can then be imported and mapped there.</small>
+  <button id="joesDownloadGuide" type="button" disabled>Download Excel field guide (PDF)</button>
+  <small id="joesTemplateStatus">Choose a design to load it into the Student Batch Generator. Download its matching Excel field guide before preparing your workbook.</small>
 </div>
+<script src="../static/jspdf.umd.min.js"></script>
 <script>
 (function(){
   const select=document.getElementById("joesExistingTemplate");
   const button=document.getElementById("joesLoadSelected");
+  const guideButton=document.getElementById("joesDownloadGuide");
   const status=document.getElementById("joesTemplateStatus");
   let items=[];
+  const getBase=()=>{try{return window.opener&&!window.opener.closed?window.opener.location.href:window.location.href;}catch(_){return window.location.href;}};
+  const getUrl=item=>new URL(item.url,getBase()).href;
   fetch("./templates.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error("Template library unavailable");return r.json();}).then(data=>{
     items=data.filter(item=>item && item.url && ["template","html-template"].includes(item.type));
     select.innerHTML='<option value="">Select a template…</option>';
     items.forEach((item,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=item.name+" — "+(item.category||"Template");select.appendChild(option);});
-    status.textContent=items.length+" editable templates available. Selecting one loads it into the batch generator in your Joes Studio editor tab.";
+    status.textContent=items.length+" editable templates available. Select a design, load it into the batch generator, or download its matching Excel field guide.";
   }).catch(error=>{select.innerHTML='<option value="">Could not load templates</option>';status.textContent=error.message;});
   select.addEventListener("change",()=>{
     button.disabled=select.value==="";
+    guideButton.disabled=select.value==="";
     if(select.value!=="") loadSelected();
   });
   async function loadSelected(){
@@ -359,6 +365,90 @@
     }catch(error){status.textContent="Could not send the template to Joes Studio: "+error.message;}
     finally{button.disabled=false;}
   }
+  function collectFields(source,item){
+    const fields=new Set();
+    const add=value=>{const v=String(value||"").trim();if(v&&!/^(photo|photoplaceholder|badgeplaceholder)$/i.test(v))fields.add(v);};
+    if(/\.html?$/i.test(item.url)){
+      let match;const re=/{{\s*([^{}]+?)\s*}}/g;
+      while((match=re.exec(source)))add(match[1]);
+      const doc=new DOMParser().parseFromString(source,"text/html");
+      doc.querySelectorAll("[data-bind],[data-field],[data-bind-src],[data-bind-qr],[data-bind-barcode]").forEach(el=>{
+        ["data-bind","data-field","data-bind-src","data-bind-qr","data-bind-barcode"].forEach(attr=>add((el.getAttribute(attr)||"").replace(/^{{\s*|\s*}}$/g,"")));
+      });
+    }else{
+      let data;try{data=JSON.parse(source);}catch(_){data=null;}
+      const visit=value=>{
+        if(!value||typeof value!=="object")return;
+        if(Array.isArray(value)){value.forEach(visit);return;}
+        if(value.dataBinding&&value.dataBinding.field)add(value.dataBinding.field);
+        if(typeof value.text==="string"){let m;const re=/{{\s*([^{}]+?)\s*}}/g;while((m=re.exec(value.text)))add(m[1]);}
+        if(typeof value.rawContent==="string"){let m;const re=/{{\s*([^{}]+?)\s*}}/g;while((m=re.exec(value.rawContent)))add(m[1]);}
+        Object.values(value).forEach(visit);
+      };
+      visit(data);
+    }
+    return [...fields];
+  }
+  function downloadGuide(item,fields){
+    const JsPDF=window.jspdf&&window.jspdf.jsPDF;
+    if(!JsPDF)throw new Error("The PDF guide library did not load. Refresh this page and try again.");
+    const doc=new JsPDF({unit:"mm",format:"a4"});
+    const margin=17;const pageW=210;const pageH=297;const maxW=pageW-margin*2;
+    let y=20;
+    const line=(text,size=10,bold=false,indent=0)=>{
+      doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(size);
+      const lines=doc.splitTextToSize(String(text),maxW-indent);
+      const height=size*0.42+2;
+      if(y+lines.length*height>pageH-17){doc.addPage();y=20;}
+      doc.text(lines,margin+indent,y);y+=lines.length*height+1;
+    };
+    const heading=text=>{y+=3;line(text,13,true);y+=1;};
+    line("JOES STUDIO • EXCEL FIELD GUIDE",17,true);
+    line("Selected template: "+item.name,12,true);
+    line("Category: "+(item.category||"General"),9,false);
+    line("This guide is generated from the selected template. Use the field names below as your Excel column headings.",10);
+    heading("1. Excel worksheet structure");
+    line("Use the first worksheet. Put one student or record on each row. Put field names in the first header row, with the matching values directly underneath each heading.");
+    line("Do not merge header cells, leave blank header names, or place a report title above the table. Keep one consistent column per field.");
+    heading("2. Required column headings for this template");
+    if(fields.length){
+      fields.forEach((field,index)=>{
+        const photo=/(photo|picture|image|passport|avatar)/i.test(field);
+        const logo=/(logo|badge|crest|emblem|seal)/i.test(field);
+        line((index+1)+". "+field+(photo?"  [Photo column: use image filenames or image URLs]":logo?"  [Logo/badge image field]":""),10,false,2);
+      });
+    }else{
+      line("No explicit variable placeholders were detected in this template. Use the Batch Generator's field mapping panel after loading the template to see the available fields.");
+    }
+    heading("3. Example workbook layout");
+    const sample=fields.length?fields.slice(0,Math.min(fields.length,5)):["Student Name","Registration Number","Course"];
+    const example=sample.join(" | ");
+    line("Header row: "+example,9,true);
+    line("Next row: "+sample.map((f,i)=>/(photo|picture|image|passport)/i.test(f)?"student001.jpg":/(date|expiry)/i.test(f)?"2026-12-31":i===0?"Jane Doe":"Example value").join(" | "),9);
+    heading("4. Data entry rules");
+    line("• Heading text should match the template field name exactly. The importer can suggest mappings, but exact names reduce manual mapping.");
+    line("• Keep each student's information on a single row. Do not insert subtotals or blank rows inside the records.");
+    line("• Dates: use YYYY-MM-DD (for example, 2026-12-31). Keep registration numbers as text if they contain leading zeros.");
+    line("• Photos: put the photo filename in the matching photo column and upload a folder containing those image files in the Batch Generator. Alternatively use a direct image URL where supported.");
+    line("• Leave a value blank if it is not available. Do not rename template fields unless you plan to map them manually.");
+    heading("5. Importing the workbook in Joes Studio");
+    line("Load this selected template into the Student Batch Generator, choose your .xlsx or .xls workbook, check the field-to-column mapping, review the preview, then generate or print the cards.");
+    line("The guide lists fields detected in the template; it does not create missing fields or alter the template design.");
+    doc.save((item.name||"template").replace(/[^a-z0-9_-]+/gi,"_")+"_Excel_Field_Guide.pdf");
+  }
+  guideButton.addEventListener("click",async()=>{
+    const item=items[Number(select.value)];if(!item)return;
+    guideButton.disabled=true;status.textContent="Preparing the Excel field guide for "+item.name+"…";
+    try{
+      const response=await fetch(getUrl(item),{cache:"no-cache"});
+      if(!response.ok)throw new Error("Template file HTTP "+response.status);
+      const source=await response.text();
+      const fields=collectFields(source,item);
+      downloadGuide(item,fields);
+      status.textContent="Downloaded the Excel field guide for "+item.name+".";
+    }catch(error){status.textContent="Could not create the guide: "+error.message;}
+    finally{guideButton.disabled=false;}
+  });
   button.addEventListener("click",loadSelected);
 })();
 </script>
