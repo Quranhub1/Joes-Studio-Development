@@ -2,6 +2,7 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
+const vm=require("node:vm");
 const L=require("../api/_lib");
 
 test("institution seat accounting includes owner and pending invitations",()=>{
@@ -67,4 +68,10 @@ test("Mobile Money payments remain pending until manual administrator review",()
  assert.match(billing,/status:"pending"/);
  assert.match(billing,/review_payment_request_v2/);
  assert.match(billing,/administrator approval/);
+});
+
+test("modified application and browser test JavaScript parses cleanly",()=>{
+ for(const file of ["api/_lib.js","api/auth.js","api/billing.js","api/team.js","static/monetization.js","static/student-batch.js","tests/e2e/server.js","tests/e2e/browser-e2e.spec.js"]){
+  assert.doesNotThrow(()=>new vm.Script(fs.readFileSync(path.join(__dirname,"..",file),"utf8"),{filename:file}),file+" syntax");
+ }
 });
