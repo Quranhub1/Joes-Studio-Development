@@ -1321,20 +1321,33 @@
 
     async loadBadge(file) {
       if (!file) return;
-      if (!/^image\/png$/i.test(file.type || "") && !/\.png$/i.test(file.name || "")) {
-        Utils.toast("Badge image must be a PNG file.", "error");
+      const allowedType = /^image\/(?:png|jpeg|webp|svg\+xml)$/i.test(file.type || "");
+      const allowedName = /\.(?:png|jpe?g|webp|svg)$/i.test(file.name || "");
+      if (!allowedType && !allowedName) {
+        Utils.toast("Choose a PNG, JPG, WebP or SVG logo image.", "error");
+        return;
+      }
+      if (file.size > 12 * 1024 * 1024) {
+        Utils.toast("Logo is too large. Choose an image under 12 MB.", "error");
         return;
       }
 
       try {
+        const dataUrl = await this.fileToDataUrl(file);
+        if (!/^data:image\//i.test(String(dataUrl || ""))) {
+          throw new Error("The selected file did not produce a valid image.");
+        }
+        // Commit only after the file has been read successfully. The same
+        // immutable data URL is reused for every student row and every copy.
         this.state.badgeFile = file;
-        this.state.badgeDataUrl = await this.fileToDataUrl(file);
+        this.state.badgeDataUrl = dataUrl;
         this.refresh();
-        Utils.toast("Badge PNG loaded: " + file.name);
+        Utils.toast("Custom logo loaded: " + file.name);
       } catch (e) {
         console.error(e);
         this.state.badgeFile = null;
         this.state.badgeDataUrl = "";
+        this.refresh();
         Utils.toast("Badge image could not be loaded: " + e.message, "error");
       }
     },
@@ -1587,12 +1600,17 @@
           srcAttr.includes("{{");
 
         if (isBadge) {
-          const logoValue = this.resolveValue(row, badgeField);
-          const logoData = await this.resolvePhoto(logoValue, row, badgeField);
+          // An explicitly uploaded logo is global to the batch and must win
+          // over per-row Excel values, regardless of the img's secondary bind.
+          const logoValue = this.state.badgeDataUrl || this.resolveValue(row, badgeField);
+          const logoData = this.state.badgeDataUrl ||
+            await this.resolvePhoto(logoValue, row, badgeField);
           if (logoData) {
             img.setAttribute("src", this.imageSourceForTemplate(logoData));
             img.style.display = "block";
+            img.style.visibility = "visible";
             img.removeAttribute("alt");
+            img.removeAttribute("data-template-image-placeholder");
           } else if (!srcAttr) {
             img.style.display = "none";
           }
@@ -1651,7 +1669,19 @@
           // File pickers are editor controls, not printable data targets.
           if (el.matches("input[type='file']")) continue;
           const value = this.resolveValue(row, bind);
-          if (this.isImageField(bind)) {
+          const logoTarget = this.isBadgeField(bind) ||
+            this.isBadgeField(el.id) ||
+            this.isBadgeField(el.className);
+          if (logoTarget) {
+            const logoField = this.isBadgeField(bind) ? bind : "logo";
+            await this.putImageIntoBoundElement(
+              el,
+              this.state.badgeDataUrl || value,
+              logoField,
+              row,
+              options
+            );
+          } else if (this.isImageField(bind)) {
             await this.putImageIntoBoundElement(el, value, bind, row, options);
           } else if (el.matches("input, textarea, select")) {
             const inputType = String(el.getAttribute("type") || "").toLowerCase();
