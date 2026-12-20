@@ -84,16 +84,16 @@ self.addEventListener("fetch", event => {
         const key = assetCacheKey(url);
         const legacyShellKey = url.origin + url.pathname;
         return cache.match(key).then(cached => {
-          const fallback = cached || (url.search ? cache.match(legacyShellKey) : Promise.resolve(null));
+          const fallback = cached ? Promise.resolve(cached) : (url.search ? cache.match(legacyShellKey) : Promise.resolve(null));
           const networkUpdate = fetch(request).then(response => {
             if (response && response.ok && response.type === "basic" && !response.headers.get("Cache-Control")?.includes("no-store")) {
               cache.put(key, response.clone()).catch(() => {});
             }
             return response;
-          }).catch(error => {
-            if (fallback) return fallback;
+          }).catch(error => fallback.then(response => {
+            if (response) return response;
             throw error;
-          });
+          }));
           // Versioned assets are network-first; unversioned assets remain
           // cache-first with background refresh for reliable offline startup.
           return url.search ? networkUpdate : fallback.then(cachedResponse => cachedResponse || networkUpdate);
