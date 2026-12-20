@@ -88,3 +88,22 @@ revoke all on function public.reserve_card_pdf_download(uuid,uuid,integer,boolea
 revoke all on function public.release_card_pdf_download(uuid,uuid) from public, anon, authenticated;
 grant execute on function public.reserve_card_pdf_download(uuid,uuid,integer,boolean) to service_role;
 grant execute on function public.release_card_pdf_download(uuid,uuid) to service_role;
+
+create or replace function public.complete_card_pdf_download(
+  p_actor_id uuid,
+  p_reservation_id uuid
+) returns jsonb
+language plpgsql security definer set search_path=public
+as $$
+declare
+  v_deleted integer;
+begin
+  delete from public.card_pdf_download_reservations
+   where id=p_reservation_id and actor_id=p_actor_id;
+  get diagnostics v_deleted = row_count;
+  return jsonb_build_object('completed',v_deleted=1);
+end;
+$$;
+
+revoke all on function public.complete_card_pdf_download(uuid,uuid) from public, anon, authenticated;
+grant execute on function public.complete_card_pdf_download(uuid,uuid) to service_role;
