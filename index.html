@@ -6234,11 +6234,14 @@
               add.disabled=true;download.disabled=true;
               try{
                 const lowMemory=Number(navigator.deviceMemory||0)>0&&Number(navigator.deviceMemory)<=4;
-                const output=await window.JoesStudentPhotoEnhancer.process(source,{
+                const processImage=()=>window.JoesStudentPhotoEnhancer.process(source,{
                   auto:true,strength:"natural",whiteBackground:true,backgroundMode:background.value,
                   edgeSoftness:1,maxSide:fullResolution?(lowMemory?1800:2400):900,
                   jpegQuality:fullResolution?.92:.78,aiUpscale:!!(fullResolution&&upscale.checked)
                 });
+                const output=fullResolution&&window.JoesStudioImageQuota?.run
+                  ? await window.JoesStudioImageQuota.run(processImage)
+                  : await processImage();
                 if(!fullResolution){previewOutput=output;preview.src=output;}
                 const q=window.JoesStudentPhotoEnhancer.lastReport;
                 if(q)report.textContent="Background "+Math.round(q.backgroundCoverage*100)+"% · edge quality "+Math.round(q.edgeWhiteRatio*100)+"% · "+(q.faceDetected?"Face detected":"Face not detected")+(q.warnings.length?" · "+q.warnings.join(" · "):"");
