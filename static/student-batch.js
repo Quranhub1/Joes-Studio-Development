@@ -70,6 +70,7 @@
       },
       enhancedPhotoCache: new Map(),
       enhancedPhotoCacheBytes: 0,
+      photoQualityReports: [],
       enhancedPhotoCacheBudget: 64 * 1024 * 1024,
     },
 
@@ -118,6 +119,8 @@
     clearPhotoCache() {
       this.state.enhancedPhotoCache.clear();
       this.state.enhancedPhotoCacheBytes = 0;
+      this.state.photoQualityReports = [];
+      this.renderPhotoQualityReview?.();
     },
 
     hasManualPhotoAdjustments() {
@@ -175,6 +178,7 @@
       if (cached) {
         cache.delete(key);
         cache.set(key, cached);
+        if (cached.report && options.row) this.recordPhotoQualityReport(options.row, options.field || "photo", cached.report);
         return cached.value;
       }
       try {
@@ -195,10 +199,12 @@
           const out = !isPreview && window.JoesStudioImageQuota?.run
             ? await window.JoesStudioImageQuota.run(processImage)
             : await processImage();
+          const report = window.JoesStudentPhotoEnhancer?.lastReport || null;
+          if (report && options.row) this.recordPhotoQualityReport(options.row, options.field || "photo", report);
           const bytes = out.length * 2;
           const budget = this.state.enhancedPhotoCacheBudget;
           if (bytes <= budget) {
-            cache.set(key, { value: out, bytes });
+            cache.set(key, { value: out, bytes, report });
             this.state.enhancedPhotoCacheBytes += bytes;
             while (cache.size > 24 || this.state.enhancedPhotoCacheBytes > budget) {
               const oldestKey = cache.keys().next().value;
@@ -208,14 +214,81 @@
             }
           }
           const report=window.JoesStudentPhotoEnhancer?.lastReport;
+          if(report&&options.row)this.recordPhotoQualityReport(options.row,options.field||"photo",report);
           const reportNode=document.getElementById("studentBatchPhotoQualityReport");
-          if(reportNode&&report){const flags=report.warnings.length?report.warnings.map(x=>"• "+x).join("<br>"):"No automatic quality flags. Visually inspect fine hair, ears, glasses and clothing edges.";const face=report.faceDetected?"AI face detection · luminance "+(report.faceMean??"n/a"):"Face not detected";reportNode.innerHTML="<strong>Photo quality check</strong> · "+report.width+" × "+report.height+" px<br>Background "+Math.round(report.backgroundCoverage*100)+"% · boundary near-white "+Math.round(report.edgeWhiteRatio*100)+"% · "+face+"<br>"+flags;}
+          if(reportNode&&report){reportNode.textContent="Latest portrait: "+(report.sourceWidth||report.width)+" × "+(report.sourceHeight||report.height)+" px · "+(report.warnings.length?report.warnings.length+" quality flag(s)":"no automatic flags")+". See batch review below.";}
           return out;
         }
       } catch (e) {
         console.warn("Photo enhancement failed; using original.", e);
       }
       return dataUrl;
+    },
+
+    recordPhotoQualityReport(row, field, report) {
+      if (!row || !report) return;
+      const index = this.state.rows.indexOf(row);
+      const label = String(row["student name"] || row.student_name || row.full_name || row.name || row["full name"] || ("Record " + (index >= 0 ? index + 1 : "?"))).trim();
+      const key = String(index) + "|" + String(field || "photo").toLowerCase();
+      const entry = {
+        key, index, label: label.slice(0, 90), field: String(field || "photo"),
+        width: Number(report.sourceWidth || report.width || 0),
+        height: Number(report.sourceHeight || report.height || 0),
+        warnings: Array.isArray(report.warnings) ? report.warnings.slice(0, 8) : [],
+        faceDetected: !!report.faceDetected,
+        edgeWhiteRatio: Number(report.edgeWhiteRatio || 0),
+        updatedAt: Date.now()
+      };
+      const list = this.state.photoQualityReports || (this.state.photoQualityReports = []);
+      const at = list.findIndex(item => item.key === key);
+      if (at >= 0) list[at] = entry; else list.push(entry);
+      this.renderPhotoQualityReview();
+    },
+
+    renderPhotoQualityReview() {
+      const host = document.getElementById("studentBatchPhotoQualityReview");
+      if (!host) return;
+      const reports = this.state.photoQualityReports || [];
+      const flagged = reports.filter(item => item.warnings.length);
+      const clean = reports.length - flagged.length;
+      host.replaceChildren();
+      const heading = document.createElement("div");
+      heading.className = "font-semibold text-slate-800";
+      heading.textContent = "Batch photo review · " + reports.length + " portrait(s) checked";
+      host.appendChild(heading);
+      const summary = document.createElement("p");
+      summary.className = "mt-1 text-slate-600";
+      summary.textContent = clean + " without automatic flags · " + flagged.length + " need visual review. This check is advisory; inspect the actual card preview before export.";
+      host.appendChild(summary);
+      if (!reports.length) {
+        const empty = document.createElement("p");
+        empty.className = "mt-1 text-slate-500";
+        empty.textContent = "Quality checks are added as student photos are processed.";
+        host.appendChild(empty);
+        return;
+      }
+      const list = document.createElement("ul");
+      list.className = "mt-2 space-y-2";
+      flagged.slice(0, 30).forEach(item => {
+        const li = document.createElement("li");
+        li.className = "rounded-md border border-amber-200 bg-amber-50 p-2 text-amber-900";
+        const title = document.createElement("div");
+        title.className = "font-semibold";
+        title.textContent = item.label + " · " + item.width + " × " + item.height + " px";
+        li.appendChild(title);
+        const detail = document.createElement("div");
+        detail.className = "mt-1";
+        detail.textContent = item.warnings.join(" ");
+        li.appendChild(detail);
+        list.appendChild(li);
+      });
+      host.appendChild(list);
+      if (flagged.length > 30) {
+        const more = document.createElement("p");
+        more.className = "mt-1 text-slate-500";
+        more.textContent = "And " + (flagged.length - 30) + " more flagged portraits.";
+        host.appendChild(more);
+      }
     },
 
     setPhotoEnhancement(options={}) {
@@ -235,7 +308,9 @@
       const modal=document.getElementById("studentBatchModal"); if(!modal||modal.querySelector("#studentBatchPhotoEnhancementPanel"))return;
       const p=document.createElement("section");p.id="studentBatchPhotoEnhancementPanel";p.className="mx-4 mb-4 rounded-xl border border-slate-200 bg-white p-4";
       p.innerHTML='<div class="mb-3"><div class="text-sm font-semibold text-slate-800">Photo Studio · Automatic Enhancement</div><div class="text-[10px] text-slate-500">Portrait segmentation, background replacement and natural subject correction run in your browser.</div></div><div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3"><label class="flex items-center gap-2 text-xs font-medium text-slate-700"><input id="studentBatchAutoEnhance" type="checkbox" class="h-4 w-4">Auto enhance subject</label><label class="flex items-center gap-2 text-xs font-medium text-slate-700"><input id="studentBatchWhiteBackground" type="checkbox" class="h-4 w-4">Replace background</label><label class="text-[10px] font-medium text-slate-600">Enhancement strength<select id="studentBatchEnhancementStrength" class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 text-xs bg-white"><option value="natural">Natural</option><option value="strong">Strong</option></select></label><label class="text-[10px] font-medium text-slate-600">Background finish<select id="studentBatchBackgroundMode" class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 text-xs bg-white"><option value="pure">Pure white (#FFFFFF)</option><option value="soft">Soft white</option><option value="warm">Warm white</option></select></label><label class="text-[10px] font-medium text-slate-600">Hair / edge refinement <span id="studentBatchEdgeValue" class="float-right">1.0</span><input id="studentBatchEdgeSoftness" type="range" min="0.5" max="1.5" step="0.1" value="1" class="mt-2 w-full"></label><label class="flex items-center gap-2 text-xs font-medium text-slate-700"><input id="studentBatchAIUpscale" type="checkbox" class="h-4 w-4">Optional AI detail recovery (4×)</label></div><div id="studentBatchPhotoQualityReport" class="mt-3 rounded-lg bg-slate-50 p-3 text-[11px] text-slate-600" aria-live="polite">Quality inspection appears after processing. Check hair, ears, glasses and clothing edges before export.</div><p class="mt-2 text-[10px] text-slate-500">Lighting, face-aware exposure and portrait segmentation are automatic. AI detail recovery is optional and downloads its model only when enabled. Original photos are never overwritten.</p>';
+      const review=document.createElement("div");review.id="studentBatchPhotoQualityReview";review.className="mx-4 mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px]";p.insertAdjacentElement("afterend",review);
       const a=modal.querySelector("#studentBatchWatermarkPanel")||modal.querySelector("#studentBatchFields"); if(a&&a.parentElement)a.parentElement.insertAdjacentElement("beforebegin",p);else modal.appendChild(p);
+      this.renderPhotoQualityReview();
       document.getElementById("studentBatchAutoEnhance")?.addEventListener("change",e=>this.setPhotoEnhancement({enabled:e.target.checked}));
       document.getElementById("studentBatchWhiteBackground")?.addEventListener("change",e=>this.setPhotoEnhancement({whiteBackground:e.target.checked}));
       document.getElementById("studentBatchEnhancementStrength")?.addEventListener("change",e=>this.setPhotoEnhancement({strength:e.target.value}));
@@ -1783,7 +1858,7 @@
       if (!resolved) return false;
 
       const hasOverride = !!this.getPhotoOverride(row,field);
-      const processed = isPhoto && !hasOverride ? await this.enhanceStudentPhoto(resolved, options) : resolved;
+      const processed = isPhoto && !hasOverride ? await this.enhanceStudentPhoto(resolved, { ...options, row, field }) : resolved;
       const src = this.imageSourceForTemplate(processed);
       if (!src) return false;
 
@@ -1878,7 +1953,7 @@
           const placeholder = body.querySelector(".photo-placeholder, #photo-placeholder, #out-photo-placeholder");
           if (photoData) {
             // Apply enhancement to the common image-placeholder path as well.
-            const processedPhoto = this.getPhotoOverride(row,field) ? photoData : await this.enhanceStudentPhoto(photoData, options);
+            const processedPhoto = this.getPhotoOverride(row,field) ? photoData : await this.enhanceStudentPhoto(photoData, { ...options, row, field });
             img.setAttribute("src", this.imageSourceForTemplate(processedPhoto));
             img.style.display = "block";
             img.removeAttribute("alt");
@@ -2689,6 +2764,11 @@
       if (!this.state.rows.length || !this.state.templateFile) {
         Utils.toast("Select an HTML template and Excel data first.", "error");
         return;
+      }
+      const qualityReports = this.state.photoQualityReports || [];
+      const flaggedPhotos = qualityReports.filter(item => item.warnings.length);
+      if (qualityReports.length) {
+        this.notify("Photo quality review: " + qualityReports.length + " checked, " + flaggedPhotos.length + " flagged. Review the batch photo panel and card previews before printing.", flaggedPhotos.length ? "warning" : "success");
       }
 
       // Badge upload is optional. Keep the template's existing badge/logo when

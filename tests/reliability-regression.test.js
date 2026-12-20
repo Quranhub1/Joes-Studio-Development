@@ -95,3 +95,16 @@ test("portrait AI upscaling reports real success or an explicit fallback reason"
   assert.match(editor, /AI 4× recovery was skipped/);
   assert.match(html, /AI 4× recovery was skipped/);
 });
+
+
+test("batch photo quality review tracks per-student reports and warns before PDF export", () => {
+  const batch = read("static/student-batch.js");
+  const enhancer = read("static/student-photo-enhancer.js");
+  assert.match(batch, /photoQualityReports: \[\]/);
+  assert.match(batch, /recordPhotoQualityReport\(row, field, report\)/);
+  assert.match(batch, /renderPhotoQualityReview\(\)/);
+  assert.match(batch, /Photo quality review:/);
+  assert.match(batch, /sourceWidth \|\| report\.width/);
+  assert.match(enhancer, /sourceWidth = Number\(im\.naturalWidth \|\| im\.width\)/);
+  assert.match(enhancer, /Very low source resolution; replace this portrait before printing/);
+});

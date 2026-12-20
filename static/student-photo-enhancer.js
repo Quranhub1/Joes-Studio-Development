@@ -197,6 +197,14 @@
         }
       }
       this.lastReport=this.qualityReport(out,w,h,mask,opt.whiteBackground===true,faceMask);
+      this.lastReport.sourceWidth = Number(im.naturalWidth || im.width);
+      this.lastReport.sourceHeight = Number(im.naturalHeight || im.height);
+      const sourceWidth = this.lastReport.sourceWidth, sourceHeight = this.lastReport.sourceHeight;
+      if (Math.min(sourceWidth, sourceHeight) < 300 || Math.max(sourceWidth, sourceHeight) < 400) {
+        this.lastReport.warnings.push("Very low source resolution; replace this portrait before printing.");
+      } else if (Math.min(sourceWidth, sourceHeight) < 450 || Math.max(sourceWidth, sourceHeight) < 600) {
+        this.lastReport.warnings.push("Source resolution is limited; use a sharper, larger portrait for best print quality.");
+      }
       this.lastReport.upscale = upscaleReport;
       return processedUrl;
     },
