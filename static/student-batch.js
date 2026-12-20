@@ -128,7 +128,7 @@
       );
     },
 
-    photoCacheKey(dataUrl, maxSide) {
+    photoCacheKey(dataUrl, maxSide, manualStrokes) {
       let a = 0x811c9dc5;
       let b = 0x9e3779b9;
       for (let i = 0; i < dataUrl.length; i++) {
@@ -138,7 +138,7 @@
       }
       return dataUrl.length + ":" + (a >>> 0).toString(36) + ":" +
         (b >>> 0).toString(36) + "|" + maxSide + "|" +
-        JSON.stringify(this.state.photoEnhancement);
+        JSON.stringify(this.state.photoEnhancement) + "|" + JSON.stringify(manualStrokes || []);
     },
 
     async enhanceStudentPhoto(dataUrl, options = {}) {
@@ -168,7 +168,7 @@
       }
       if (!/^(?:data:image\/|blob:)/i.test(dataUrl)) return dataUrl;
 
-      const key = this.photoCacheKey(dataUrl, maxSide);
+      const key = this.photoCacheKey(dataUrl, maxSide, options.manualStrokes);
       const cache = this.state.enhancedPhotoCache;
       const cached = cache.get(key);
       if (cached) {
@@ -187,7 +187,8 @@
             manual: settings.manual,
             maxSide,
             jpegQuality: isPreview ? 0.76 : 0.9,
-            aiUpscale: !isPreview && settings.aiUpscale === true
+            aiUpscale: !isPreview && settings.aiUpscale === true,
+            manualStrokes: options.manualStrokes || []
           });
           const bytes = out.length * 2;
           const budget = this.state.enhancedPhotoCacheBudget;
@@ -1620,6 +1621,7 @@
     },
 
     async resolvePhoto(value, row, field = "") {
+      if (row?.__photoOverrides?.[field]) return row.__photoOverrides[field];
       if (row?.__embeddedPhoto && (this.isStudentPhotoField(field) || !field)) {
         return row.__embeddedPhoto;
       }
@@ -1750,7 +1752,8 @@
 
       if (!resolved) return false;
 
-      const processed = isPhoto ? await this.enhanceStudentPhoto(resolved, options) : resolved;
+      const hasOverride = !!row?.__photoOverrides?.[field];
+      const processed = isPhoto && !hasOverride ? await this.enhanceStudentPhoto(resolved, options) : resolved;
       const src = this.imageSourceForTemplate(processed);
       if (!src) return false;
 
@@ -1845,7 +1848,7 @@
           const placeholder = body.querySelector(".photo-placeholder, #photo-placeholder, #out-photo-placeholder");
           if (photoData) {
             // Apply enhancement to the common image-placeholder path as well.
-            const processedPhoto = await this.enhanceStudentPhoto(photoData, options);
+            const processedPhoto = row?.__photoOverrides?.[field] ? photoData : await this.enhanceStudentPhoto(photoData, options);
             img.setAttribute("src", this.imageSourceForTemplate(processedPhoto));
             img.style.display = "block";
             img.removeAttribute("alt");
