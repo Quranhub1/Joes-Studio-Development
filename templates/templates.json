@@ -929,5 +929,25 @@
     "style": "Sage green and cream",
     "sourceName": "Joes Studio original editable design",
     "sourceUrl": "https://github.com/Quranhub1/Joes-Studio-Development"
+  },
+  {
+    "id": "certificate-classic-academic",
+    "name": "Classic Academic Certificate",
+    "desc": "Formal A4 academic certificate with institutional branding, recipient, programme, award date, signature lines and certificate number. All text and shapes are editable.",
+    "category": "Certificates",
+    "type": "template",
+    "thumbnail": "./templates/previews/certificate-classic-academic.svg",
+    "url": "./templates/certificate_classic_academic.paper",
+    "tags": [
+      "certificate",
+      "academic",
+      "achievement",
+      "award",
+      "A4",
+      "graduation"
+    ],
+    "style": "A4 portrait • Navy, ivory and gold",
+    "sourceName": "Joes Studio original editable design",
+    "sourceUrl": "https://github.com/Quranhub1/Joes-Studio-Development"
   }
 ]
