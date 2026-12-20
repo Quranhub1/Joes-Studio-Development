@@ -58,6 +58,8 @@ test("browser: institutional workspace, role management and real PDF card genera
  await page.addInitScript(()=>sessionStorage.setItem("joesStudioSession",JSON.stringify({access_token:"e2e-access-token",refresh_token:"e2e-refresh-token",expires_at:1890000000,token_type:"bearer"})));
  await mockApi(page);
  await page.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded"});
+ const welcome=page.locator("#welcomeModal");
+ if(await welcome.isVisible())await page.getByRole("button",{name:"Close template library"}).click();
  await page.locator("#jsmOpen").waitFor({state:"visible"});
  await page.locator("#jsmOpen").click();
  await page.getByText("Institution team workspace",{exact:true}).waitFor();
