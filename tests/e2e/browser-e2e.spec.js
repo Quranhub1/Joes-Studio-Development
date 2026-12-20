@@ -146,6 +146,34 @@ test("browser: individual Photo Studio applies per-student edits without replaci
  await page.close();
 });
 
+
+test("browser: standalone AI Photo Studio adds a processed portrait to the main canvas",async()=>{
+ const page=await browser.newPage();
+ await page.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded"});
+ await page.waitForFunction(()=>window.App?.tools?.openPhotoStudio&&window.App?.canvas);
+ await page.evaluate(()=>{
+  const png="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p1sAAAAASUVORK5CYII=";
+  window.JoesImageIO.prepare=async()=>({dataUrl:png});
+  window.JoesStudentPhotoEnhancer.process=async(source,options)=>{
+   window.__standalonePhotoOptions=options;
+   window.JoesStudentPhotoEnhancer.lastReport={backgroundCoverage:.94,edgeWhiteRatio:.96,faceDetected:true,faceMean:145,warnings:[]};
+   return source;
+  };
+  window.App.tools.openPhotoStudio();
+ });
+ const before=await page.evaluate(()=>window.App.canvas.getObjects().length);
+ await page.locator("#joesCanvasPhotoStudio [data-file]").setInputFiles({name:"portrait.png",mimeType:"image/png",buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p1sAAAAASUVORK5CYII=","base64")});
+ await page.getByText(/Automatic enhancement complete/).waitFor();
+ const options=await page.evaluate(()=>window.__standalonePhotoOptions);
+ assert.equal(options.auto,true);
+ assert.equal(options.whiteBackground,true);
+ assert.equal(options.backgroundMode,"soft");
+ await page.locator("#joesCanvasPhotoStudio [data-add]").click();
+ await page.waitForFunction(()=>!document.getElementById("joesCanvasPhotoStudio"));
+ await page.waitForFunction(beforeCount=>window.App.canvas.getObjects().length===beforeCount+1,before);
+ await page.close();
+});
+
 test("browser: Mobile Money request stays pending until administrator approval",async()=>{
  state.paymentRequests=[];state.batchCalls=[];
  const freeStatus={...activeStatus,user:{id:"free-user",email:"free@example.org",phone:null},subscription:{user_id:"free-user",plan:"free",status:"active",starts_at:null,expires_at:null},entitlements:{...activeStatus.entitlements,plan:"free",active:false,included_batch_actions:2,custom_templates:false,custom_watermark:false,team_seats:1},features:{batch_allowed:true,custom_templates:false,custom_watermark:false,white_background:false,custom_background:false,bulk_tools:false,watermark_mandatory:true},team:null,team_invitations:[]};
