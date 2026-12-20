@@ -6,7 +6,7 @@ module.exports=async function(req,res){
  try{
   const b=L.bodyOf(req),action=String(b.action||""),{user,isAdmin}=await L.requireUser(req);await L.ensureProfile(user);
   if(action==="status"){const access=await L.effectiveAccessFor(user.id,user.email),[u,pending]=await Promise.all([L.usageFor(access.quotaUserId),L.pendingTeamInvitations(user.email)]);const status=L.publicStatus(user,isAdmin,access.subscription,u);status.team=access.team;status.team_invitations=pending;return L.json(res,200,status);}
-  if(!isAdmin&&!["request_payment","payment_history","complete_batch","release_batch","reserve_pdf_download","complete_pdf_download","release_pdf_download"].includes(action)){const current=(await L.effectiveAccessFor(user.id,user.email)).subscription;if(current.plan!=="free"&&(current.status!=="active"||!current.expires_at||new Date(current.expires_at).getTime()<=Date.now()))return L.json(res,403,{error:"Your subscription has expired. Renew your plan and wait for administrator approval to unlock workspace tools."});}
+  if(!isAdmin&&!["request_payment","payment_history","complete_batch","release_batch","reserve_pdf_download","complete_pdf_download","release_pdf_download","complete_image_processing","release_image_processing"].includes(action)){const current=(await L.effectiveAccessFor(user.id,user.email)).subscription;if(current.plan!=="free"&&(current.status!=="active"||!current.expires_at||new Date(current.expires_at).getTime()<=Date.now()))return L.json(res,403,{error:"Your subscription has expired. Renew your plan and wait for administrator approval to unlock workspace tools."});}
   if(action==="request_payment"){
    const p=L.planInfo(String(b.plan||""));if(!p)return L.json(res,400,{error:"Choose a valid plan."});
    const reference=String(b.payment_reference||"").trim().slice(0,120);if(!reference)return L.json(res,400,{error:"Enter the mobile-money transaction/reference ID after sending payment."});
@@ -24,6 +24,23 @@ module.exports=async function(req,res){
    const result=await L.db("rpc/reserve_card_pdf_download",{method:"POST",body:{p_user_id:quotaUserId,p_actor_id:user.id,p_monthly_limit:2,p_bypass_limit:!!(isAdmin||ent.active)}});
    if(result?.allowed===false)return L.json(res,402,{error:"Your Free plan includes 2 card-PDF downloads per month. Upgrade to a paid plan for unlimited PDF downloads.",usage:result});
    return L.json(res,200,{ok:true,reservation_id:result.reservation_id,usage:result,unlimited:!!(isAdmin||ent.active)});
+  }
+  if(action==="reserve_image_processing"){
+   const access=await L.effectiveAccessFor(user.id,user.email),ent=L.entitlementFor(access.subscription,isAdmin);
+   if(access.team&&!access.team.active)return L.json(res,403,{error:"The institution subscription has expired. Contact the institution owner to renew it."});
+   if(access.team&&!L.canGenerateForRole(access.role))return L.json(res,403,{error:"Your institution team role is view-only. Ask an institution administrator for Editor access."});
+   const quotaUserId=access.quotaUserId||user.id;
+   const imageLimit=Number(L.PLAN_CATALOG[ent.plan]?.image_processing_limit||20);
+   const result=await L.db("rpc/reserve_image_processing",{method:"POST",body:{p_user_id:quotaUserId,p_actor_id:user.id,p_monthly_limit:imageLimit,p_bypass_limit:!!isAdmin}});
+   if(result?.allowed===false)return L.json(res,402,{error:"Your "+(ent.plan==="free"?"Free":"current")+" plan has used its monthly image-processing allowance of "+imageLimit+" images. Upgrade your plan to process more images.",usage:result});
+   return L.json(res,200,{ok:true,reservation_id:result.reservation_id,usage:result,limit:imageLimit,plan:ent.plan,shared_team_quota:!!access.team});
+  }
+  if(action==="complete_image_processing"||action==="release_image_processing"){
+   const reservationId=String(b.reservation_id||"").trim();
+   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(reservationId))return L.json(res,400,{error:"Invalid image-processing reservation."});
+   const rpc=action==="complete_image_processing"?"complete_image_processing":"release_image_processing";
+   const result=await L.db("rpc/"+rpc,{method:"POST",body:{p_actor_id:user.id,p_reservation_id:reservationId}});
+   return L.json(res,200,{ok:true,result});
   }
   if(action==="complete_pdf_download"||action==="release_pdf_download"){
    const reservationId=String(b.reservation_id||"").trim();
