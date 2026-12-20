@@ -1319,6 +1319,36 @@
       this.notify(indexed + " photo files indexed • Excel photo fields will be matched automatically");
     },
 
+    clearBadge() {
+      this.state.badgeFile = null;
+      this.state.badgeDataUrl = "";
+      const input = document.getElementById("studentBatchBadgeInput");
+      if (input) input.value = "";
+      this.refresh();
+      this.notify("Custom school logo removed. Template or Excel logo values will be used.");
+    },
+
+    renderBadgePreview() {
+      const image = document.getElementById("studentBatchBadgePreviewImage");
+      const empty = document.getElementById("studentBatchBadgePreviewEmpty");
+      const name = document.getElementById("studentBatchBadgeFileName");
+      const status = document.getElementById("studentBatchBadgeStatus");
+      const remove = document.getElementById("studentBatchBadgeRemove");
+      const hasBadge = !!this.state.badgeDataUrl;
+      if (image) {
+        image.hidden = !hasBadge;
+        if (hasBadge && image.src !== this.state.badgeDataUrl) image.src = this.state.badgeDataUrl;
+        if (!hasBadge) image.removeAttribute("src");
+      }
+      if (empty) empty.hidden = hasBadge;
+      if (name) name.textContent = hasBadge ? (this.state.badgeFile?.name || "Uploaded school logo") : "No school logo uploaded";
+      if (status) {
+        status.textContent = hasBadge ? "Logo uploaded and ready for all cards" : "Upload a logo to preview it here";
+        status.className = hasBadge ? "mt-2 text-xs font-semibold text-green-700" : "mt-2 text-xs text-slate-500";
+      }
+      if (remove) remove.disabled = !hasBadge;
+    },
+
     async loadBadge(file) {
       if (!file) return;
       const allowedType = /^image\/(?:png|jpeg|webp|svg\+xml)$/i.test(file.type || "");
@@ -2189,6 +2219,7 @@
       if (excelEl) excelEl.textContent = this.state.rows.length ? "Excel data loaded" : "No Excel file selected";
       if (countEl) countEl.textContent = String(this.state.rows.length);
       if (photoEl) photoEl.textContent = this.state.photoFiles.size ? "Photo folder indexed" : "No photo folder (optional)";
+      this.renderBadgePreview();
       if (sizeEl) sizeEl.textContent = (Number(this.state.cardWidthMm).toFixed(1) + " × " + Number(this.state.cardHeightMm).toFixed(1) + " mm");
 
       const l = this.layout();
