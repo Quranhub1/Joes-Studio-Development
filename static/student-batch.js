@@ -332,9 +332,16 @@
           this.state.photoQualityReports = this.state.photoQualityReports.filter(report => report.key !== item.key);
           this.state.enhancedPhotoCache.clear();
           this.state.enhancedPhotoCacheBytes = 0;
+          let message = "Portrait replaced for " + item.label + ".";
+          try {
+            const enhanced = await this.enhanceStudentPhoto(dataUrl, { row, field: item.field, quality: "export" });
+            if (enhanced) row.__photoOverrides[item.field] = enhanced;
+          } catch (processingError) {
+            message += " Automatic enhancement was skipped: " + (processingError.message || "processing unavailable");
+          }
           this.renderPhotoQualityReview();
           this.refresh();
-          this.notify("Portrait replaced for " + item.label + ". Recheck the preview before export.", "success");
+          this.notify(message + " Inspect the card preview before export.", "success");
         } catch (error) {
           this.notify("Could not replace portrait: " + (error.message || "Invalid image."), "error");
         }
