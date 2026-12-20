@@ -48,6 +48,8 @@
       photoEnhancement: {
         enabled: true,
         whiteBackground: true,
+        backgroundMode: "soft",
+        edgeSoftness: 1,
         aiUpscale: true,
         strength: "strong",
         manual: {
