@@ -317,6 +317,52 @@
 </style>
 </head>
 <body>
+<style>
+  #joesTemplateTools{font:14px Arial,sans-serif;background:#f1f5f9;border:1px solid #cbd5e1;padding:14px;margin:0 auto 12px;max-width:1100px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  #joesTemplateTools label{font-weight:700;color:#0f172a}
+  #joesTemplateTools select,#joesTemplateTools button{padding:9px 11px;border:1px solid #94a3b8;border-radius:7px;background:#fff;color:#0f172a}
+  #joesTemplateTools button{background:#0f766e;color:#fff;border-color:#0f766e;font-weight:700;cursor:pointer}
+  #joesTemplateTools small{flex-basis:100%;color:#475569}
+  @media print{#joesTemplateTools{display:none!important}}
+</style>
+<div id="joesTemplateTools">
+  <label for="joesExistingTemplate">Choose an existing Joes Studio template</label>
+  <select id="joesExistingTemplate"><option value="">Loading template library…</option></select>
+  <button id="joesLoadSelected" type="button" disabled>Load template in Batch Generator</button>
+  <small id="joesTemplateStatus">Choose a design to load it into the Student Batch Generator. Your Excel file can then be imported and mapped there.</small>
+</div>
+<script>
+(function(){
+  const select=document.getElementById("joesExistingTemplate");
+  const button=document.getElementById("joesLoadSelected");
+  const status=document.getElementById("joesTemplateStatus");
+  let items=[];
+  fetch("./templates.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error("Template library unavailable");return r.json();}).then(data=>{
+    items=data.filter(item=>item && item.url && ["template","html-template"].includes(item.type));
+    select.innerHTML='<option value="">Select a template…</option>';
+    items.forEach((item,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=item.name+" — "+(item.category||"Template");select.appendChild(option);});
+    status.textContent=items.length+" editable templates available. Selecting one loads it into the batch generator in your Joes Studio editor tab.";
+  }).catch(error=>{select.innerHTML='<option value="">Could not load templates</option>';status.textContent=error.message;});
+  select.addEventListener("change",()=>{
+    button.disabled=select.value==="";
+    if(select.value!=="") loadSelected();
+  });
+  async function loadSelected(){
+    const item=items[Number(select.value)];
+    if(!item)return;
+    if(!window.opener || window.opener.closed){status.textContent="Open this page from Start from Template inside Joes Studio to load a template into the batch generator.";return;}
+    button.disabled=true;
+    status.textContent="Loading "+item.name+" into Joes Studio…";
+    try{
+      window.opener.postMessage({type:"JOES_STUDIO_LOAD_BATCH_TEMPLATE",url:item.url,name:item.name},"*");
+      status.textContent=item.name+" sent to Joes Studio. The Batch Generator will open with this template loaded; import your Excel sheet there.";
+    }catch(error){status.textContent="Could not send the template to Joes Studio: "+error.message;}
+    finally{button.disabled=false;}
+  }
+  button.addEventListener("click",loadSelected);
+})();
+</script>
+
 <section class="student-card" id="ClearanceCard" data-card-width-mm="160" data-card-height-mm="100" aria-label="KSHS student registration card">
   <!-- Header -->
   <header class="header">
