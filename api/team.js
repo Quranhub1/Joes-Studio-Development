@@ -24,12 +24,12 @@ module.exports=async function(req,res){
    const profiles=ids.length?await L.db("profiles?select=id,email,phone&id=in.("+ids.map(encodeURIComponent).join(",")+")"):[];
    const profileById=Object.fromEntries((profiles||[]).map(x=>[x.id,x]));
    const ownerProfile=Array.isArray(ownerProfiles)?ownerProfiles[0]:null;
-   const seatsUsed=1+members.length+(Array.isArray(inviteRows)?inviteRows.length:0);
+   const seatsUsed=L.teamSeatCount(members.length,Array.isArray(inviteRows)?inviteRows.length:0);
    return L.json(res,200,{team:{id:access.team.id,name:access.team.name,owner_id:access.ownerId,owner_email:ownerProfile?.email||null,role:access.role,is_owner:access.role==="owner",active:true,expires_at:access.subscription.expires_at},members:members.map(x=>({...x,email:profileById[x.user_id]?.email||"Member",phone:profileById[x.user_id]?.phone||null})),invitations:inviteRows||[],pending_invitations:pending,seats_used:seatsUsed,seat_limit:25,can_invite:access.role==="owner"||access.role==="admin",can_manage:access.role==="owner"});
   }
   if(action==="invite"){
    const access=await L.effectiveAccessFor(user.id,user.email),email=String(b.email||"").trim().toLowerCase(),role=String(b.role||"editor");
-   if(!access.team||!access.team.active||!["owner","admin"].includes(access.role))return L.json(res,403,{error:"Only an active institution owner or team administrator can invite members."});
+   if(!access.team||!access.team.active||!L.canInviteForRole(access.role))return L.json(res,403,{error:"Only an active institution owner or team administrator can invite members."});
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return L.json(res,400,{error:"Enter a valid email address."});
    if(email===String(user.email).toLowerCase())return L.json(res,400,{error:"You are already the institution owner or a team member."});
    const created=await L.db("rpc/create_institution_invitation_v1",{method:"POST",body:{p_team_id:access.team.id,p_owner_id:access.ownerId,p_email:email,p_role:role}});
