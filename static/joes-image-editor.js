@@ -15,7 +15,7 @@
   function stateFor(img) {
     let state = states.get(img);
     if (!state) {
-      state = { filters: (img.filters || []).slice(), original: { angle: Number(img.angle) || 0, flipX: !!img.flipX, flipY: !!img.flipY, opacity: Number.isFinite(img.opacity) ? img.opacity : 1 }, brightness: 0, contrast: 0, saturation: 0, blur: 0, grayscale: false, sepia: false };
+      state = { filters: (img.filters || []).slice(), original: { angle: Number(img.angle) || 0, flipX: !!img.flipX, flipY: !!img.flipY, opacity: Number.isFinite(img.opacity) ? img.opacity : 1, cropX: Number(img.cropX) || 0, cropY: Number(img.cropY) || 0, width: img.width, height: img.height, left: img.left, top: img.top, originX: img.originX, originY: img.originY }, brightness: 0, contrast: 0, saturation: 0, blur: 0, grayscale: false, sepia: false };
       states.set(img, state);
     }
     return state;
@@ -63,6 +63,26 @@
         button.classList.toggle("text-red-700", state[name]);
         button.setAttribute("aria-pressed", String(state[name]));
       }
+    },
+    crop(ratio) {
+      const img = activeImage(); if (!img) return;
+      const targetRatio = Number(ratio);
+      if (!Number.isFinite(targetRatio) || targetRatio <= 0) return;
+      const center = img.getCenterPoint();
+      const currentW = Number(img.width), currentH = Number(img.height);
+      if (!currentW || !currentH) return;
+      let nextW = currentW, nextH = currentH;
+      if (currentW / currentH > targetRatio) nextW = currentH * targetRatio;
+      else nextH = currentW / targetRatio;
+      const state = stateFor(img);
+      img.set({
+        cropX: (Number(img.cropX) || 0) + (currentW - nextW) / 2,
+        cropY: (Number(img.cropY) || 0) + (currentH - nextH) / 2,
+        width: nextW, height: nextH,
+        originX: "center", originY: "center",
+        left: center.x, top: center.y
+      });
+      img.setCoords(); refresh(img);
     },
     rotate(degrees) {
       const img = activeImage(); if (!img) return;
@@ -122,10 +142,11 @@
           if (state.blur) filterString.push("blur(" + (state.blur * 12) + "px)");
         }
         ctx.filter = filterString.join(" ") || "none";
+        ctx.globalAlpha = Number.isFinite(img.opacity) ? img.opacity : 1;
         ctx.translate(canvas.width / 2, canvas.height / 2);
         ctx.rotate((Number(img.angle) || 0) * Math.PI / 180);
         ctx.scale(img.flipX ? -1 : 1, img.flipY ? -1 : 1);
-        ctx.drawImage(element, -canvas.width / 2, -canvas.height / 2);
+        ctx.drawImage(element, Number(img.cropX) || 0, Number(img.cropY) || 0, img.width, img.height, -canvas.width / 2, -canvas.height / 2, canvas.width, canvas.height);
         const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
         if (!blob) throw new Error("Could not export this image.");
         const url = URL.createObjectURL(blob);
