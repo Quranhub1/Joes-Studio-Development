@@ -71,7 +71,21 @@ test("Mobile Money payments remain pending until manual administrator review",()
 });
 
 test("modified application and browser test JavaScript parses cleanly",()=>{
- for(const file of ["api/_lib.js","api/auth.js","api/billing.js","api/team.js","static/monetization.js","static/student-batch.js","tests/e2e/server.js","tests/e2e/browser-e2e.spec.js"]){
-  assert.doesNotThrow(()=>new vm.Script(fs.readFileSync(path.join(__dirname,"..",file),"utf8"),{filename:file}),file+" syntax");
+ for(const file of ["api/_lib.js","api/auth.js","api/billing.js","api/team.js","static/monetization.js","static/student-batch.js","static/student-photo-enhancer.js","tests/e2e/server.js","tests/e2e/browser-e2e.spec.js"]){
+  try{new vm.Script(fs.readFileSync(path.join(__dirname,"..",file),"utf8"),{filename:file});}catch(error){assert.fail(file+" syntax: "+error.stack);}
  }
+});
+
+test("Photo Studio uses local AI segmentation, face-aware automatic lighting and safe fallback diagnostics",()=>{
+ const engine=fs.readFileSync(path.join(__dirname,"../static/student-photo-enhancer.js"),"utf8");
+ const batch=fs.readFileSync(path.join(__dirname,"../static/student-batch.js"),"utf8");
+ assert.match(engine,/ImageSegmenter\.createFromOptions/);
+ assert.match(engine,/FaceLandmarker\.createFromOptions/);
+ assert.match(engine,/makeFaceMask/);
+ assert.match(engine,/faceLift:s\.faceMean/);
+ assert.match(engine,/Background boundary pixels are not near-white/);
+ assert.match(engine,/this\.mask\(fallbackData,w,h\)/);
+ assert.match(batch,/backgroundMode: settings\.backgroundMode/);
+ assert.match(batch,/aiUpscale: false/);
+ assert.match(batch,/Original photos are never overwritten/);
 });
