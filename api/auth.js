@@ -27,7 +27,7 @@ module.exports=async function(req,res){
    if(!result.access_token||!result.user)return L.json(res,401,{error:"Sign-in failed."});
    return L.json(res,200,{session:{access_token:result.access_token,refresh_token:result.refresh_token,expires_at:result.expires_at,token_type:result.token_type},user:{id:result.user.id,email:result.user.email,phone:result.user.user_metadata?.phone||null}});
   }
-  if(action==="me"){if(req.method!=="GET")return L.json(res,405,{error:"Method not allowed."});const{user,isAdmin}=await L.requireUser(req);await L.ensureProfile(user);const[s,u]=await Promise.all([L.subscriptionFor(user.id),L.usageFor(user.id)]);return L.json(res,200,L.publicStatus(user,isAdmin,s,u));}
+  if(action==="me"){if(req.method!=="GET")return L.json(res,405,{error:"Method not allowed."});const{user,isAdmin}=await L.requireUser(req);await L.ensureProfile(user);const access=await L.effectiveAccessFor(user.id,user.email),[u,pending]=await Promise.all([L.usageFor(access.quotaUserId),L.pendingTeamInvitations(user.email)]);const status=L.publicStatus(user,isAdmin,access.subscription,u);status.team=access.team;status.team_invitations=pending;return L.json(res,200,status);}
   return L.json(res,400,{error:"Unknown authentication action."});
  }catch(error){return L.errorResponse(res,error);}
 };
