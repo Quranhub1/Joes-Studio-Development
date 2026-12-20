@@ -179,7 +179,7 @@
       }
       try {
         if (window.JoesStudentPhotoEnhancer?.process) {
-          const out = await window.JoesStudentPhotoEnhancer.process(dataUrl, {
+          const processImage = () => window.JoesStudentPhotoEnhancer.process(dataUrl, {
             auto: settings.enabled,
             strength: settings.strength,
             whiteBackground: settings.whiteBackground,
@@ -191,6 +191,10 @@
             aiUpscale: !isPreview && settings.aiUpscale === true,
             manualStrokes: options.manualStrokes || []
           });
+          // Previews and cache hits are free; count each completed full-resolution image once.
+          const out = !isPreview && window.JoesStudioImageQuota?.run
+            ? await window.JoesStudioImageQuota.run(processImage)
+            : await processImage();
           const bytes = out.length * 2;
           const budget = this.state.enhancedPhotoCacheBudget;
           if (bytes <= budget) {
