@@ -87,6 +87,8 @@ test("Photo Studio uses local AI segmentation, face-aware automatic lighting and
  assert.match(engine,/this\.mask\(fallbackData,w,h\)/);
  assert.match(batch,/backgroundMode: settings\.backgroundMode/);
  assert.match(batch,/openRowPhotoStudio/);
+ assert.match(batch,/applyButton\.onclick=async/);
+ assert.match(batch,/row\.__photoOverrides\[field\]=processed/);
  assert.match(batch,/manualStrokes:strokes/);
  assert.match(batch,/quality:"export"/);
  assert.match(batch,/lowMemoryDevice/);
@@ -102,4 +104,5 @@ test("main editor Photo Studio inline method parses and is wired to the toolbar"
  const method=html.slice(start,end);
  assert.doesNotThrow(()=>new vm.Script("({"+method+"handleImageUpload:function(){}})"));
  assert.match(html,/App\.tools\.openPhotoStudio\(\)/);
+ assert.match(html,/fabric\.Image\.fromURL\(output,img=>/);
 });
