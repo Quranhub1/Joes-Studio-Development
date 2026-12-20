@@ -168,12 +168,30 @@
       return processedUrl;
     },
     qualityReport(pixels,w,h,mask,whiteBackground,faceMask){
-      let bgN=0,bgSum=0,bgMin=255,bgMax=0,subjectN=0,lumSum=0,lum2=0,edgeN=0,edgeWhite=0;
+      let bgN=0,bgSum=0,bgMin=255,bgMax=0,subjectN=0,lumSum=0,lum2=0,edgeN=0,edgeWhite=0,faceN=0,faceSum=0;
       const stride=Math.max(1,Math.floor(Math.sqrt(w*h/18000)));
-      for(let y=0;y<h;y+=stride)for(let x=0;x<w;x+=stride){const p=y*w+x,i=p*4,lum=.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2];if(mask[p]>.55){bgN++;bgSum+=lum;bgMin=Math.min(bgMin,lum);bgMax=Math.max(bgMax,lum);if(x<stride||y<stride||x>=w-stride||y>=h-stride){edgeN++;if(lum>=248)edgeWhite++;}}else{subjectN++;lumSum+=lum;lum2+=lum*lum;}}
-      const bgMean=bgN?bgSum/bgN:255,subjectMean=subjectN?lumSum/subjectN:0,variance=subjectN?Math.max(0,lum2/subjectN-subjectMean*subjectMean):0;
-      const warnings=[];if(!whiteBackground)warnings.push("Background replacement is disabled.");if(!faceMask)warnings.push("Face not detected; automatic face-specific lighting was skipped.");if(bgN/(bgN+subjectN||1)<.08)warnings.push("Little background was segmented; inspect hair and shoulder edges.");if(edgeN&&edgeWhite/edgeN<.82)warnings.push("Some background edge pixels are not near-white.");if(subjectMean<75)warnings.push("Subject may be underexposed.");if(subjectMean>218)warnings.push("Subject highlights may be overexposed.");if(variance<90)warnings.push("Low image detail or blur may be present.");
-      return {width:w,height:h,backgroundCoverage:bgN/(bgN+subjectN||1),backgroundMean:Math.round(bgMean),backgroundRange:bgN?Math.round(bgMax-bgMin):0,edgeWhiteRatio:edgeN?edgeWhite/edgeN:1,subjectMean:Math.round(subjectMean),detailVariance:Math.round(variance),faceDetected:!!faceMask,warnings};
+      for(let y=0;y<h;y+=stride)for(let x=0;x<w;x+=stride){
+        const p=y*w+x,i=p*4,lum=.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2];
+        if(mask[p]>.55){
+          bgN++;bgSum+=lum;bgMin=Math.min(bgMin,lum);bgMax=Math.max(bgMax,lum);
+          const boundary=(x>0&&mask[p-1]<=.55)||(x<w-1&&mask[p+1]<=.55)||(y>0&&mask[p-w]<=.55)||(y<h-1&&mask[p+w]<=.55);
+          if(boundary){edgeN++;if(lum>=248)edgeWhite++;}
+        }else{
+          subjectN++;lumSum+=lum;lum2+=lum*lum;
+          if(faceMask&&faceMask[p]>.35){faceN++;faceSum+=lum;}
+        }
+      }
+      const bgMean=bgN?bgSum/bgN:255,subjectMean=subjectN?lumSum/subjectN:0,variance=subjectN?Math.max(0,lum2/subjectN-subjectMean*subjectMean):0,faceMean=faceN?faceSum/faceN:0;
+      const warnings=[];
+      if(!whiteBackground)warnings.push("Background replacement is disabled.");
+      if(!faceMask)warnings.push("Face not detected; automatic face-specific lighting was skipped.");
+      if(bgN/(bgN+subjectN||1)<.08)warnings.push("Little background was segmented; inspect hair and shoulder edges.");
+      if(edgeN&&edgeWhite/edgeN<.82)warnings.push("Some background boundary pixels are not near-white; inspect fine hair and glasses.");
+      if(faceN&&faceMean<105)warnings.push("Face remains dark; check the original exposure before printing.");
+      if(subjectMean<75)warnings.push("Subject may be underexposed.");
+      if(subjectMean>218)warnings.push("Subject highlights may be overexposed.");
+      if(variance<90)warnings.push("Low image detail or blur may be present.");
+      return {width:w,height:h,backgroundCoverage:bgN/(bgN+subjectN||1),backgroundMean:Math.round(bgMean),backgroundRange:bgN?Math.round(bgMax-bgMin):0,edgeWhiteRatio:edgeN?edgeWhite/edgeN:1,subjectMean:Math.round(subjectMean),faceMean:faceN?Math.round(faceMean):null,faceDetected:!!faceMask,detailVariance:Math.round(variance),warnings};
     },
     calculate(s,mode){
       const natural=mode==="natural",strong=mode==="strong";
