@@ -135,6 +135,8 @@ test("browser: individual Photo Studio applies per-student edits without replaci
  await page.locator("#joesIndividualPhotoStudio [data-photo-status]").waitFor({state:"visible"});
  await page.waitForFunction(()=>document.querySelector("#joesIndividualPhotoStudio [data-photo-status]")?.textContent.includes("Automatic processing complete"));
  await page.locator("#joesIndividualPhotoStudio [data-photo-apply]").click({force:true});
+ await page.waitForTimeout(100);
+ console.log("Photo Studio apply diagnostic",await page.evaluate(()=>({started:window.__joesPhotoStudioApplyStarted,processed:window.__joesPhotoStudioHasProcessed,keys:Object.keys(window.__photoStudioTestRow?.__photoOverrides||{}),button:document.querySelector("#joesIndividualPhotoStudio [data-photo-apply]")?.outerHTML,status:document.querySelector("#joesIndividualPhotoStudio [data-photo-status]")?.textContent})));
  await page.waitForFunction(()=>Object.keys(window.__photoStudioTestRow?.__photoOverrides||{}).length>0);
  const result=await page.evaluate(()=>({
   override:Object.values(window.__photoStudioTestRow.__photoOverrides)[0],
