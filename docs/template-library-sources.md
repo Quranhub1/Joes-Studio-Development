@@ -51,3 +51,18 @@ Update `templates/templates.json` to add, remove, or recategorize a gallery item
 ## Examination cards
 
 The three examination-card templates are original editable Fabric-canvas designs in 130 × 60 mm landscape label dimensions: KSHS teal, KSHS white, and a generic institution variant. They use only common installed/system font families (Arial and Georgia) and do not load Google Fonts or any other remote font files. The badge is a placeholder; insert locally approved institutional artwork from Logos & Branding when authorised. Remote assets are not required to open or edit these card templates.
+
+
+## Additional Joes Studio original card templates
+
+The following four designs were created for this repository and are stored locally as editable Fabric JSON projects. They do not depend on remote image hosts or third-party template licensing.
+
+| Gallery item | Category | Editable spreadsheet fields |
+| --- | --- | --- |
+| Modern Ivory Business Card | Business Cards | `Full Name`, `Job Title`, `Phone`, `Email`, `Website` |
+| Onyx Premium Membership Card | Membership Cards | `Member Name`, `Membership Number`, `Membership Tier`, `Expiry Date` |
+| Cobalt Conference Access Pass | Event Passes | `Attendee Name`, `Organisation`, `Access Level`, `Event Date` |
+| Sage Rewards Loyalty Card | Loyalty Cards | `Customer Name`, `Card Number`, `Points Balance`, `Reward Tier` |
+
+For Excel batch generation, use the field names exactly as shown in the table for the selected template. Put one record per row, keep the header row in row 1, and avoid merged cells or duplicate column names. Leave optional values blank rather than removing their columns. Photo columns can be added separately using the photo matching rules in the batch generator.
+
