@@ -4,7 +4,7 @@
 
 The templates in `templates/` with `.paper` or JSON project data are original Joes Studio starter designs built from editable canvas objects. They are not downloaded copies of third-party Canva, Adobe or Microsoft templates. Local SVG files under `templates/previews/` are purpose-made gallery previews. The starter designs use placeholder text so the institution name, recipient, course, reference, date and signature information can be replaced in Joes Studio.
 
-Current categories: Start Here; Certificates; Student IDs & Badges; Examination Cards; Official Documents; Logos & Branding;
+Current categories: Start Here; Certificates; Student IDs & Badges; Examination Cards; Official Documents; Logos & Branding. The gallery also includes five additional landscape student ID starter projects (`student_card_01.json` through `student_card_05.json`) with distinct navy, crimson, green, midnight-blue and purple treatments.
 
 ## External template inspiration and template-making tools
 
@@ -19,6 +19,18 @@ Current categories: Start Here; Certificates; Student IDs & Badges; Examination 
 - SketchValley free template library: https://sketchvalley.com/free-templates/
 
 These links open external websites. Joes Studio does not copy or re-host their designs in this repository; the destination site's license, attribution, and commercial-use terms apply to anything downloaded there.
+
+## Public-domain vector designs loaded from external sources
+
+The following source artworks are included in the gallery as SVG imports. They are fetched from their original hosts when selected; they are not mirrored into this repository, so opening them requires an internet connection.
+
+| Gallery item | Creator | Source | Licence |
+| --- | --- | --- | --- |
+| Public-Domain ID Card Artwork | Guruleninn | https://commons.wikimedia.org/wiki/File:Id-card-template.svg | Public domain (PD-ineligible) |
+| Guilloché Security Certificate | Raf | https://openclipart.org/detail/354207/certificate | CC0 1.0 |
+| A4 Certificate of Award | Arvin61r58 | https://openclipart.org/detail/312035/certificate-of-award-2-a4 | CC0 1.0 |
+
+OpenClipart states that its submitted artwork is released under CC0 1.0, including commercial reuse: https://openclipart.org/share. Wikimedia Commons records the ID-card artwork as public domain on its file page. These source designs are vector imports, not pre-mapped Excel/batch templates; users may add editable text, photos and other fields after import.
 
 ## Organization logo sources
 
