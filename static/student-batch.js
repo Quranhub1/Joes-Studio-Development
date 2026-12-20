@@ -2547,8 +2547,7 @@
           ".student-batch-print-stage{position:absolute;left:0;top:0;transform-origin:top left;overflow:hidden;}",
           "@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}",
           this.state.htmlStyles || ""
-        ].join("
-");
+        ].join("\n");
         printDoc.head.appendChild(style);
 
         const waitForImages = async root => {
