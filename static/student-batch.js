@@ -330,7 +330,9 @@
           row.__photoOverrides = row.__photoOverrides || {};
           row.__photoOverrides[item.field] = dataUrl;
           this.state.photoQualityReports = this.state.photoQualityReports.filter(report => report.key !== item.key);
-          this.clearPhotoCache();
+          this.state.enhancedPhotoCache.clear();
+          this.state.enhancedPhotoCacheBytes = 0;
+          this.renderPhotoQualityReview();
           this.refresh();
           this.notify("Portrait replaced for " + item.label + ". Recheck the preview before export.", "success");
         } catch (error) {
