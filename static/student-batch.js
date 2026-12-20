@@ -145,7 +145,8 @@
       if (!dataUrl) return dataUrl;
       const settings = this.state.photoEnhancement;
       const isPreview = options.quality === "preview";
-      const maxSide = isPreview ? 900 : 2400;
+      const lowMemoryDevice = Number(navigator.deviceMemory || 0) > 0 && Number(navigator.deviceMemory) <= 4;
+      const maxSide = isPreview ? 900 : (lowMemoryDevice ? 1800 : 2400);
       if (!(settings.enabled || settings.whiteBackground || this.hasManualPhotoAdjustments())) return dataUrl;
 
       // URL-based photo fields were previously passed straight through because
