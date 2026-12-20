@@ -26,7 +26,7 @@
     <script src="./static/jszip.min.js?v=20261022"></script>
     <script src="./static/idb-keyval.umd.js"></script>
     <script src="./static/bwip-js.min.js"></script>
-    <script src="static/student-ai-upscaler.js?v=20261023-realesr1"></script><script src="static/student-photo-enhancer.js?v=20261024-whitebgfix2"></script><script src="static/joes-image-io.js?v=20261221-imageio2"></script><script src="./static/student-batch.js?v=20261221-imageio2"></script><script src="./static/monetization-config.js?v=20261023-api-base1"></script><script src="./static/monetization.js?v=20261221-shared-library3"></script>
+    <script src="static/student-ai-upscaler.js?v=20261023-realesr1"></script><script src="static/student-photo-enhancer.js?v=20261024-whitebgfix2"></script><script src="static/joes-image-io.js?v=20261221-imageio2"></script><script src="static/joes-image-editor.js?v=20261221-editor1"></script><script src="./static/student-batch.js?v=20261221-imageio2"></script><script src="./static/monetization-config.js?v=20261023-api-base1"></script><script src="./static/monetization.js?v=20261221-shared-library3"></script>
     <link rel="preload" href="./static/SourceHanSerifCN-Bold.ttf" as="font" type="font/ttf" crossorigin />
     <style>
       /* Hide base scrollbar */
@@ -2285,6 +2285,46 @@
                     </button>
                     <button onclick="App.tools.fillPaper()" class="flex-1 py-2 border bg-gray-100 rounded font-medium transition text-xs"><i class="ph ph-arrows-out-simple"></i> Fill Page</button>
                   </div>
+                </div>
+
+                <div id="imageEditorControls" class="space-y-3 pt-3 mt-3 border-t border-gray-200">
+                  <div class="flex items-center justify-between">
+                    <label class="text-xs font-bold text-slate-700 flex items-center gap-1"><i class="ph ph-sliders-horizontal text-red-600"></i> Image Editor</label>
+                    <button onclick="JoesImageEditor.reset()" class="text-[10px] px-2 py-1 rounded border border-gray-300 hover:bg-gray-100">Reset edits</button>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button onclick="JoesImageEditor.rotate(-90)" class="py-2 rounded border text-xs hover:bg-gray-50"><i class="ph ph-arrow-counter-clockwise mr-1"></i> Rotate left</button>
+                    <button onclick="JoesImageEditor.rotate(90)" class="py-2 rounded border text-xs hover:bg-gray-50"><i class="ph ph-arrow-clockwise mr-1"></i> Rotate right</button>
+                    <button onclick="JoesImageEditor.flip()" class="py-2 rounded border text-xs hover:bg-gray-50"><i class="ph ph-flip-horizontal mr-1"></i> Flip horizontal</button>
+                    <button onclick="JoesImageEditor.download()" class="py-2 rounded border text-xs hover:bg-gray-50"><i class="ph ph-download-simple mr-1"></i> Export PNG</button>
+                  </div>
+                  <div class="space-y-2">
+                    <div>
+                      <div class="flex justify-between text-[11px]"><label for="imageEditor_brightness">Brightness</label><output id="imageEditor_brightnessValue">0.00</output></div>
+                      <input id="imageEditor_brightness" type="range" min="-1" max="1" step="0.05" value="0" oninput="JoesImageEditor.set('brightness',this.value)" class="w-full accent-red-600" />
+                    </div>
+                    <div>
+                      <div class="flex justify-between text-[11px]"><label for="imageEditor_contrast">Contrast</label><output id="imageEditor_contrastValue">0.00</output></div>
+                      <input id="imageEditor_contrast" type="range" min="-1" max="1" step="0.05" value="0" oninput="JoesImageEditor.set('contrast',this.value)" class="w-full accent-red-600" />
+                    </div>
+                    <div>
+                      <div class="flex justify-between text-[11px]"><label for="imageEditor_saturation">Saturation</label><output id="imageEditor_saturationValue">0.00</output></div>
+                      <input id="imageEditor_saturation" type="range" min="-1" max="1" step="0.05" value="0" oninput="JoesImageEditor.set('saturation',this.value)" class="w-full accent-red-600" />
+                    </div>
+                    <div>
+                      <div class="flex justify-between text-[11px]"><label for="imageEditor_blur">Soft focus</label><output id="imageEditor_blurValue">0.00</output></div>
+                      <input id="imageEditor_blur" type="range" min="0" max="1" step="0.05" value="0" oninput="JoesImageEditor.set('blur',this.value)" class="w-full accent-red-600" />
+                    </div>
+                    <div>
+                      <div class="flex justify-between text-[11px]"><label for="imageEditor_opacity">Transparency</label><output id="imageEditor_opacityValue">100%</output></div>
+                      <input id="imageEditor_opacity" type="range" min="0.05" max="1" step="0.05" value="1" oninput="JoesImageEditor.setOpacity(this.value)" class="w-full accent-red-600" />
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button id="imageEditor_grayscale" aria-pressed="false" onclick="JoesImageEditor.toggle('grayscale')" class="py-2 rounded border text-xs hover:bg-gray-50">Grayscale</button>
+                    <button id="imageEditor_sepia" aria-pressed="false" onclick="JoesImageEditor.toggle('sepia')" class="py-2 rounded border text-xs hover:bg-gray-50">Sepia</button>
+                  </div>
+                  <p class="text-[10px] leading-relaxed text-gray-400">Adjustments apply to the selected image and remain editable in your project. Export PNG saves a separate processed copy.</p>
                 </div>
 
                 <div id="imgBgControls" class="hidden space-y-3 pt-2 border-t border-gray-100">
