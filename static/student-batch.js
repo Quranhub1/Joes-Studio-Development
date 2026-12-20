@@ -200,7 +200,9 @@
             ? await window.JoesStudioImageQuota.run(processImage)
             : await processImage();
           const report = window.JoesStudentPhotoEnhancer?.lastReport || null;
-          const sourcePreview = report && options.row ? await this.makePhotoReviewThumbnail(dataUrl) : "";\n          const outputPreview = report && options.row ? await this.makePhotoReviewThumbnail(out) : "";\n          if (report && options.row) await this.recordPhotoQualityReport(options.row, options.field || "photo", report, sourcePreview, outputPreview);
+          const sourcePreview = report && options.row ? await this.makePhotoReviewThumbnail(dataUrl) : "";
+          const outputPreview = report && options.row ? await this.makePhotoReviewThumbnail(out) : "";
+          if (report && options.row) await this.recordPhotoQualityReport(options.row, options.field || "photo", report, sourcePreview, outputPreview);
           const bytes = out.length * 2;
           const budget = this.state.enhancedPhotoCacheBudget;
           if (bytes <= budget) {
@@ -252,7 +254,8 @@
         key, index, label: label.slice(0, 90), field: String(field || "photo"),
         width: Number(report.sourceWidth || report.width || 0),
         height: Number(report.sourceHeight || report.height || 0),
-        warnings: Array.isArray(report.warnings) ? report.warnings.slice(0, 8) : [],\n        sourcePreview, outputPreview,
+        warnings: Array.isArray(report.warnings) ? report.warnings.slice(0, 8) : [],
+        sourcePreview, outputPreview,
         faceDetected: !!report.faceDetected,
         edgeWhiteRatio: Number(report.edgeWhiteRatio || 0),
         updatedAt: Date.now()
