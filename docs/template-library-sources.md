@@ -66,3 +66,8 @@ The following four designs were created for this repository and are stored local
 
 For Excel batch generation, use the field names exactly as shown in the table for the selected template. Put one record per row, keep the header row in row 1, and avoid merged cells or duplicate column names. Leave optional values blank rather than removing their columns. Photo columns can be added separately using the photo matching rules in the batch generator.
 
+
+
+| Classic Academic Certificate | Certificates | `Recipient Name`, `Programme / Achievement`, `Award Date`, `Certificate Number` |
+
+The Classic Academic Certificate is an original Joes Studio A4 portrait project with editable vector borders, seal, headings, recipient and award details, and signature labels. Replace the institution name and signature labels in the editor before issuing certificates. The signature lines are placeholders; this design does not apply a real digital signature or verify an award.
