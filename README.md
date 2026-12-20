@@ -32,7 +32,7 @@ Current plan values are defined in api/_lib.js; update this documentation whenev
 | Price | Free | UGX 29,000 / 30 days | UGX 79,000 / 30 days | UGX 300,000 / year |
 | Batch actions/month | 2 | 300 | 1,500 | 10,000 |
 | Card-PDF downloads/month | 2 | Unlimited while active | Unlimited while active | Unlimited while active |
-| Separate image-count quota | Not separately metered | Not separately metered | Not separately metered | Not separately metered |
+| Images processed/month | 20 | 500 | 3,000 | 10,000 |
 | White-background enhancement | — | Included | Included | Included |
 | Custom background tools | — | Included | Included | Included |
 | Premium templates | — | Included | Included | Included |
@@ -40,7 +40,7 @@ Current plan values are defined in api/_lib.js; update this documentation whenev
 | Bulk workflows | — | — | Included | Included |
 | Team seats (including owner) | 1 | 1 | Up to 5 | Up to 25 |
 
-Card-PDF downloads are tracked independently from batch-action usage. The Free allowance resets each UTC calendar month; active paid subscriptions and administrators have unlimited card-PDF downloads. Image editing features are enabled according to plan, but there is currently no separate numeric image-processing quota; batch actions are not a count of individual images.
+Card-PDF downloads, batch actions and image processing are tracked independently. Image allowances count completed full-resolution photo enhancements; preview renders and cached results do not consume quota. Allowances reset on the UTC calendar month. Active paid subscriptions have unlimited card-PDF downloads. Institution team members share the owner's image and batch allowances.
 
 The Free-plan Joes Studio watermark is mandatory. Institution team members inherit their institution owner's subscription and shared batch allowance; roles determine who can generate or manage the workspace.
 
