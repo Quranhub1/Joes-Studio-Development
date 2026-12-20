@@ -124,7 +124,7 @@ test("batch photo quality review tracks per-student reports and warns before PDF
   const batch = read("static/student-batch.js");
   const enhancer = read("static/student-photo-enhancer.js");
   assert.match(batch, /photoQualityReports: \[\]/);
-  assert.match(batch, /recordPhotoQualityReport\\(row, field, report, sourcePreview/);
+  assert.match(batch, /recordPhotoQualityReport\(row, field, report, sourcePreview/);
   assert.match(batch, /renderPhotoQualityReview\(\)/);
   assert.match(batch, /Photo quality review:/);
   assert.match(batch, /sourceWidth \|\| report\.width/);
