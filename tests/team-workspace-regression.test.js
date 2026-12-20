@@ -83,7 +83,7 @@ test("Photo Studio uses local AI segmentation, face-aware automatic lighting and
  assert.match(engine,/FaceLandmarker\.createFromOptions/);
  assert.match(engine,/makeFaceMask/);
  assert.match(engine,/faceLift:s\.faceMean/);
- assert.match(engine,/Background boundary pixels are not near-white/);
+ assert.match(engine,/background boundary pixels are not near-white/);
  assert.match(engine,/this\.mask\(fallbackData,w,h\)/);
  assert.match(batch,/backgroundMode: settings\.backgroundMode/);
  assert.match(batch,/aiUpscale: false/);
