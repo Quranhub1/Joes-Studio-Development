@@ -37,7 +37,8 @@
             const sx=(x/(w-1||1))*(mw-1),x0=Math.floor(sx),x1=Math.min(mw-1,x0+1),fx=sx-x0;
             const person=(values[y0*mw+x0]*(1-fx)+values[y0*mw+x1]*fx)*(1-fy)+(values[y1*mw+x0]*(1-fx)+values[y1*mw+x1]*fx)*fy;
             const p=soft?Math.max(0,Math.min(1,person)):(person>=1?1:0);
-            const softness=Math.max(.35,Math.min(1.6,Number(this.edgeSoftness)||1));\n            const t=Math.max(0,Math.min(1,(p-.5)/(.32/softness)+.5)),alpha=t*t*(3-2*t);
+            const softness=Math.max(.35,Math.min(1.6,Number(this.edgeSoftness)||1));
+            const t=Math.max(0,Math.min(1,(p-.5)/(.32/softness)+.5)),alpha=t*t*(3-2*t);
             out[y*w+x]=1-alpha;coverage+=alpha;
           }
         }
@@ -49,7 +50,8 @@
         return this.mask(fallbackData,w,h);
       }
     },
-    async process(src,opt={}){\n      this.edgeSoftness=Math.max(.35,Math.min(1.6,Number(opt.edgeSoftness)||1));
+    async process(src,opt={}){
+      this.edgeSoftness=Math.max(.35,Math.min(1.6,Number(opt.edgeSoftness)||1));
       const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src;});
       // Preview and export can request different resolutions to avoid doing
       // full print-quality pixel work every time a slider moves.
@@ -124,14 +126,23 @@
       const jpegQuality = Number.isFinite(Number(opt.jpegQuality))
         ? clamp(Number(opt.jpegQuality), 0.5, 0.95)
         : (max <= 1000 ? 0.78 : 0.9);
-      const processedUrl = c.toDataURL(transparentOutput ? "image/png" : "image/jpeg", jpegQuality);\n      this.lastReport=this.qualityReport(out,w,h,mask,opt.whiteBackground===true);
+      const processedUrl = c.toDataURL(transparentOutput ? "image/png" : "image/jpeg", jpegQuality);
+      this.lastReport=this.qualityReport(out,w,h,mask,opt.whiteBackground===true);
       if (opt.aiUpscale === true && !transparentOutput && window.JoesStudentAIUpscaler?.process) {
         const restored = await window.JoesStudentAIUpscaler.process(processedUrl);
         if (restored && restored.skipped !== true && restored.image) return restored.image;
       }
       return processedUrl;
     },
-    qualityReport(pixels,w,h,mask,whiteBackground){\n      let bgN=0,bgSum=0,bgMin=255,bgMax=0,subjectN=0,lumSum=0,lum2=0,edgeN=0,edgeWhite=0;\n      const stride=Math.max(1,Math.floor(Math.sqrt(w*h/18000)));\n      for(let y=0;y<h;y+=stride)for(let x=0;x<w;x+=stride){const p=y*w+x,i=p*4,lum=.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2];if(mask[p]>.55){bgN++;bgSum+=lum;bgMin=Math.min(bgMin,lum);bgMax=Math.max(bgMax,lum);if(x<stride||y<stride||x>=w-stride||y>=h-stride){edgeN++;if(lum>=248)edgeWhite++;}}else{subjectN++;lumSum+=lum;lum2+=lum*lum;}}\n      const bgMean=bgN?bgSum/bgN:255,subjectMean=subjectN?lumSum/subjectN:0,variance=subjectN?Math.max(0,lum2/subjectN-subjectMean*subjectMean):0;\n      const warnings=[];if(!whiteBackground)warnings.push("Background replacement is disabled.");if(bgN/(bgN+subjectN||1)<.08)warnings.push("Little background was segmented; inspect hair and shoulder edges.");if(edgeN&&edgeWhite/edgeN<.82)warnings.push("Some background edge pixels are not near-white.");if(subjectMean<75)warnings.push("Subject may be underexposed.");if(subjectMean>218)warnings.push("Subject highlights may be overexposed.");if(variance<90)warnings.push("Low image detail or blur may be present.");\n      return {width:w,height:h,backgroundCoverage:bgN/(bgN+subjectN||1),backgroundMean:Math.round(bgMean),backgroundRange:bgN?Math.round(bgMax-bgMin):0,edgeWhiteRatio:edgeN?edgeWhite/edgeN:1,subjectMean:Math.round(subjectMean),detailVariance:Math.round(variance),warnings};\n    },\n    calculate(s,mode){
+    qualityReport(pixels,w,h,mask,whiteBackground){
+      let bgN=0,bgSum=0,bgMin=255,bgMax=0,subjectN=0,lumSum=0,lum2=0,edgeN=0,edgeWhite=0;
+      const stride=Math.max(1,Math.floor(Math.sqrt(w*h/18000)));
+      for(let y=0;y<h;y+=stride)for(let x=0;x<w;x+=stride){const p=y*w+x,i=p*4,lum=.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2];if(mask[p]>.55){bgN++;bgSum+=lum;bgMin=Math.min(bgMin,lum);bgMax=Math.max(bgMax,lum);if(x<stride||y<stride||x>=w-stride||y>=h-stride){edgeN++;if(lum>=248)edgeWhite++;}}else{subjectN++;lumSum+=lum;lum2+=lum*lum;}}
+      const bgMean=bgN?bgSum/bgN:255,subjectMean=subjectN?lumSum/subjectN:0,variance=subjectN?Math.max(0,lum2/subjectN-subjectMean*subjectMean):0;
+      const warnings=[];if(!whiteBackground)warnings.push("Background replacement is disabled.");if(bgN/(bgN+subjectN||1)<.08)warnings.push("Little background was segmented; inspect hair and shoulder edges.");if(edgeN&&edgeWhite/edgeN<.82)warnings.push("Some background edge pixels are not near-white.");if(subjectMean<75)warnings.push("Subject may be underexposed.");if(subjectMean>218)warnings.push("Subject highlights may be overexposed.");if(variance<90)warnings.push("Low image detail or blur may be present.");
+      return {width:w,height:h,backgroundCoverage:bgN/(bgN+subjectN||1),backgroundMean:Math.round(bgMean),backgroundRange:bgN?Math.round(bgMax-bgMin):0,edgeWhiteRatio:edgeN?edgeWhite/edgeN:1,subjectMean:Math.round(subjectMean),detailVariance:Math.round(variance),warnings};
+    },
+    calculate(s,mode){
       const natural=mode==="natural",strong=mode==="strong";
       const target=.49,gap=target-s.mean;
       const strength=natural?.72:strong?1.08:1;
