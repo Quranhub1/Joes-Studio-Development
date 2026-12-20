@@ -16,6 +16,21 @@ module.exports=async function(req,res){
    catch(error){if(error.status===409)return L.json(res,409,{error:"That Mobile Money transaction reference has already been submitted. Check the reference and contact support if this is a genuine new payment."});throw error;}
    return L.json(res,200,{request:rows?.[0]||null,message:"Payment request submitted. Your plan remains locked until the administrator approves it."});
   }
+  if(action==="reserve_pdf_download"){
+   const access=await L.effectiveAccessFor(user.id,user.email),ent=L.entitlementFor(access.subscription,isAdmin);
+   if(access.team&&!access.team.active)return L.json(res,403,{error:"The institution subscription has expired. Contact the institution owner to renew it."});
+   if(access.team&&!L.canGenerateForRole(access.role))return L.json(res,403,{error:"Your institution team role is view-only. Ask an institution administrator for Editor access."});
+   const quotaUserId=access.quotaUserId||user.id;
+   const result=await L.db("rpc/reserve_card_pdf_download",{method:"POST",body:{p_user_id:quotaUserId,p_actor_id:user.id,p_monthly_limit:2,p_bypass_limit:!!(isAdmin||ent.active)}});
+   if(result?.allowed===false)return L.json(res,402,{error:"Your Free plan includes 2 card-PDF downloads per month. Upgrade to a paid plan for unlimited PDF downloads.",usage:result});
+   return L.json(res,200,{ok:true,reservation_id:result.reservation_id,usage:result,unlimited:!!(isAdmin||ent.active)});
+  }
+  if(action==="release_pdf_download"){
+   const reservationId=String(b.reservation_id||"").trim();
+   if(!/^[0-9a-f-]{36}$/i.test(reservationId))return L.json(res,400,{error:"Invalid PDF download reservation."});
+   const result=await L.db("rpc/release_card_pdf_download",{method:"POST",body:{p_actor_id:user.id,p_reservation_id:reservationId}});
+   return L.json(res,200,{ok:true,result});
+  }
   if(action==="consume_batch"){
    const access=await L.effectiveAccessFor(user.id,user.email),ent=L.entitlementFor(access.subscription,isAdmin);
    if(!ent.active)return L.json(res,403,{error:"An active subscription is required to generate or print batches."});
