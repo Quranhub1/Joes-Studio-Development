@@ -2299,6 +2299,12 @@
             cardStage.appendChild(clone);
 
             frame.appendChild(cardStage);
+            const editPhotoButton=document.createElement("button");
+            editPhotoButton.type="button";
+            editPhotoButton.textContent="Edit photo";
+            editPhotoButton.className="absolute right-1 top-1 z-20 rounded-md bg-slate-900/85 px-2 py-1 text-[10px] font-semibold text-white shadow";
+            editPhotoButton.addEventListener("click",event=>{event.stopPropagation();this.openRowPhotoStudio(previewRows[i]);});
+            frame.appendChild(editPhotoButton);
             page.appendChild(frame);
           }
 
