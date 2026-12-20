@@ -10,7 +10,7 @@ create table if not exists public.batch_action_reservations (
   source text not null check (source in ('included','credit','admin')),
   status text not null default 'reserved' check (status in ('reserved','completed','released','expired')),
   created_at timestamptz not null default now(),
-  expires_at timestamptz not null default (now() + interval '30 minutes'),
+  expires_at timestamptz not null default (now() + interval '2 hours'),
   completed_at timestamptz
 );
 create index if not exists batch_action_reservations_user_status_idx
