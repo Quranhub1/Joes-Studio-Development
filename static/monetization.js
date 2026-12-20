@@ -151,7 +151,7 @@ const compareHead=make("tr");
 const compareRows=[
 ["Batch actions / month","2","300","1,500","10,000"],
 ["Card PDF downloads / month","2","Unlimited","Unlimited","Unlimited"],
-["Image processing quota","No separate image-count cap","No separate image-count cap","No separate image-count cap","No separate image-count cap"],
+["Images processed / month","20","500","3,000","10,000"],
 ["White-background enhancement","—","Included","Included","Included"],
 ["Custom background tools","—","Included","Included","Included"],
 ["Premium templates","—","Included","Included","Included"],
@@ -160,7 +160,7 @@ const compareRows=[
 ["Team seats (including owner)","1","1","Up to 5","Up to 25"]
 ];
 compareRows.forEach((row,index)=>{const tr=make("tr");row.forEach((value,col)=>{const cell=make(col===0?"th":"td",{style:"padding:10px 9px;border-bottom:1px solid #e5e7eb;"+(col===0?"font-weight:650;min-width:190px;":"min-width:105px;")+(index%2===1?"background:#fafafa;":"")},value);tr.append(cell);});compareTable.append(tr);});
-compareTable.prepend(compareHead);compareWrap.append(compareTable);comparison.append(compareWrap,make("p",{class:"muted"},"Image editing features are available on paid tiers as listed. The system does not currently publish or enforce a separate number-of-images allowance; batch-action and card-PDF limits are tracked independently."));
+compareTable.prepend(compareHead);compareWrap.append(compareTable);comparison.append(compareWrap,make("p",{class:"muted"},"One completed full-resolution image enhancement counts once; previews and cached results are not charged. Allowances reset monthly (UTC). Image processing, batch actions and card-PDF downloads use separate counters."));
 planCards.append(comparison);dialog.append(planCards);const select=make("select",{id:"jsmPlan",name:"plan"});[["pro","Pro — 29,000 UGX / 30 days"],["business","Business — 79,000 UGX / 30 days"],["institution","Institution — 300,000 UGX / year"]].forEach(([v,t])=>{const o=make("option",{value:v},t);select.append(o);});pay.append(make("label",{},"Choose a plan"),select);addField(pay,"Payment transaction/reference ID","payment_reference","text","Transaction ID from Mobile Money","off");pay.append(make("button",{class:"primary","data-jsm":"request",type:"button"},"Submit payment reference"));dialog.append(pay);
  if(!expired){const credits=make("div",{class:"card"});credits.append(make("h3",{},"Batch credit packs"),make("p",{class:"muted"},"Every plan includes a monthly batch allowance. Optional credits let your team keep working after the included usage is used. One credit covers one batch action."),make("p",{},String(s.pricing?.credit_pack_size||100)+" credits · "+money(s.pricing?.credit_pack||10000)),make("p",{}, "Mobile Money: 0749846848 · KABALI MADINA"));
  addField(credits,"Credit-pack transaction/reference ID","credit_reference","text","Transaction ID from Mobile Money","off");
