@@ -686,5 +686,103 @@
     "license": "CC0",
     "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
     "downloadedFile": "./templates/web-certificates/wlm-ua-2023-diploma-svg.svg"
+  },
+  {
+    "id": "student-card-classic-blue",
+    "name": "Classic Blue Student ID",
+    "desc": "Landscape 85.6 × 54 mm student ID with photo frame, structured identity fields and a formal blue header.",
+    "category": "Student IDs & Badges",
+    "type": "template",
+    "thumbnail": "./templates/previews/student-card-classic-blue.svg",
+    "url": "./templates/student_card_01.json",
+    "tags": [
+      "student ID",
+      "blue",
+      "campus",
+      "portrait",
+      "85.6x54mm"
+    ],
+    "style": "Classic navy and ice blue",
+    "sourceName": "Joes Studio repository",
+    "sourceUrl": "https://github.com/Quranhub1/Joes-Studio-Development/blob/main/templates/student_card_01.json"
+  },
+  {
+    "id": "student-card-crimson",
+    "name": "Crimson Student ID",
+    "desc": "Landscape student identity card with a bold crimson header, portrait frame and editable student details.",
+    "category": "Student IDs & Badges",
+    "type": "template",
+    "thumbnail": "./templates/previews/student-card-crimson.svg",
+    "url": "./templates/student_card_02.json",
+    "tags": [
+      "student ID",
+      "crimson",
+      "red",
+      "campus",
+      "portrait",
+      "85.6x54mm"
+    ],
+    "style": "Crimson and white",
+    "sourceName": "Joes Studio repository",
+    "sourceUrl": "https://github.com/Quranhub1/Joes-Studio-Development/blob/main/templates/student_card_02.json"
+  },
+  {
+    "id": "student-card-forest-green",
+    "name": "Forest Green Student ID",
+    "desc": "Landscape student ID with a forest-green identity header, portrait placeholder and editable information fields.",
+    "category": "Student IDs & Badges",
+    "type": "template",
+    "thumbnail": "./templates/previews/student-card-forest-green.svg",
+    "url": "./templates/student_card_03.json",
+    "tags": [
+      "student ID",
+      "green",
+      "campus",
+      "portrait",
+      "85.6x54mm"
+    ],
+    "style": "Forest green and ivory",
+    "sourceName": "Joes Studio repository",
+    "sourceUrl": "https://github.com/Quranhub1/Joes-Studio-Development/blob/main/templates/student_card_03.json"
+  },
+  {
+    "id": "student-card-midnight",
+    "name": "Midnight Blue Student ID",
+    "desc": "Formal student credential with a midnight-blue header, rectangular portrait area and clear student data hierarchy.",
+    "category": "Student IDs & Badges",
+    "type": "template",
+    "thumbnail": "./templates/previews/student-card-midnight.svg",
+    "url": "./templates/student_card_04.json",
+    "tags": [
+      "student ID",
+      "midnight blue",
+      "formal",
+      "campus",
+      "portrait",
+      "85.6x54mm"
+    ],
+    "style": "Midnight blue and white",
+    "sourceName": "Joes Studio repository",
+    "sourceUrl": "https://github.com/Quranhub1/Joes-Studio-Development/blob/main/templates/student_card_04.json"
+  },
+  {
+    "id": "student-card-royal-purple",
+    "name": "Royal Purple Student ID",
+    "desc": "Distinctive student ID layout with a purple header, circular portrait treatment and editable student information.",
+    "category": "Student IDs & Badges",
+    "type": "template",
+    "thumbnail": "./templates/previews/student-card-royal-purple.svg",
+    "url": "./templates/student_card_05.json",
+    "tags": [
+      "student ID",
+      "purple",
+      "royal",
+      "campus",
+      "portrait",
+      "85.6x54mm"
+    ],
+    "style": "Royal purple and ivory",
+    "sourceName": "Joes Studio repository",
+    "sourceUrl": "https://github.com/Quranhub1/Joes-Studio-Development/blob/main/templates/student_card_05.json"
   }
 ]
