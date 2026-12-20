@@ -342,11 +342,15 @@
   let items=[];
   const getBase=()=>{try{return window.opener&&!window.opener.closed?window.opener.location.href:new URL("../",window.location.href).href;}catch(_){return new URL("../",window.location.href).href;}};
   const getUrl=item=>new URL(item.url,getBase()).href;
-  fetch("./templates.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error("Template library unavailable");return r.json();}).then(data=>{
-    items=data.filter(item=>item && item.url && ["template","html-template"].includes(item.type));
+  Promise.all([
+    fetch("./templates.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error("Template library unavailable");return r.json();}),
+    fetch("/api/assets",{cache:"no-store"}).then(r=>r.ok?r.json():{items:[]}).catch(()=>({items:[]}))
+  ]).then(([data,shared])=>{
+    const uploaded=(shared.items||[]).filter(item=>item && item.url && ["template","html-template"].includes(item.type));
+    items=[...uploaded,...data.filter(item=>item && item.url && ["template","html-template"].includes(item.type))];
     select.innerHTML='<option value="">Select a template…</option>';
-    items.forEach((item,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=item.name+" — "+(item.category||"Template");select.appendChild(option);});
-    status.textContent=items.length+" editable templates available. Select a design, load it into the batch generator, or download its matching Excel field guide.";
+    items.forEach((item,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=(item.sharedUpload?"LATEST • ":"")+item.name+" — "+(item.category||"Template");select.appendChild(option);});
+    status.textContent=items.length+" templates available, including shared uploads. Select a design, load it into the batch generator, or download its matching Excel field guide.";
   }).catch(error=>{select.innerHTML='<option value="">Could not load templates</option>';status.textContent=error.message;});
   select.addEventListener("change",()=>{
     button.disabled=select.value==="";
