@@ -103,7 +103,11 @@ test("browser: institutional workspace, role management and real PDF card genera
  const downloadPromise=page.waitForEvent("download",{timeout:60000});
  await page.locator("#studentBatchGenerate").click();
  const download=await downloadPromise;
- assert.match(download.suggestedFilename(),/e2e-student-card_batch_.*\\.pdf$/);
+ assert.match(download.suggestedFilename(),/e2e-student-card_batch_.*\.pdf$/);
+ const pdfPath=await download.path();
+ const pdfBytes=fs.readFileSync(pdfPath);
+ assert.equal(pdfBytes.subarray(0,5).toString(),"%PDF-");
+ assert.ok(pdfBytes.length>1500);
  const pdfPath=await download.path();
  const pdfBytes=fs.readFileSync(pdfPath);
  assert.equal(pdfBytes.subarray(0,5).toString(),"%PDF-");
