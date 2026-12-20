@@ -1,0 +1,199 @@
+{
+  "version": "4.2",
+  "timestamp": "2026-12-21T00:00:00.000Z",
+  "settings": {
+    "type": "label",
+    "labelWidth": 85.6,
+    "labelHeight": 54,
+    "labelCols": 2,
+    "labelRows": 4,
+    "labelGapH": 2,
+    "labelGapV": 2,
+    "marginTop": 10,
+    "marginBottom": 10,
+    "marginLeft": 16,
+    "marginRight": 16,
+    "labelQuantity": 1,
+    "paperBgColor": "#ffffff",
+    "fitLabelSize": false,
+    "showCropMarks": false
+  },
+  "paperSize": "A4",
+  "canvasData": {
+    "version": "5.3.0",
+    "objects": [
+      {
+        "type": "rect",
+        "version": "5.3.0",
+        "left": 0,
+        "top": 0,
+        "width": 323,
+        "height": 204,
+        "fill": "#f8fbff",
+        "strokeWidth": 0,
+        "originX": "left",
+        "originY": "top"
+      },
+      {
+        "type": "rect",
+        "version": "5.3.0",
+        "left": 0,
+        "top": 0,
+        "width": 323,
+        "height": 65,
+        "fill": "#1646a3",
+        "strokeWidth": 0,
+        "originX": "left",
+        "originY": "top"
+      },
+      {
+        "type": "rect",
+        "version": "5.3.0",
+        "left": 0,
+        "top": 65,
+        "width": 323,
+        "height": 6,
+        "fill": "#39b7d5",
+        "strokeWidth": 0,
+        "originX": "left",
+        "originY": "top"
+      },
+      {
+        "type": "i-text",
+        "version": "5.3.0",
+        "text": "EVENT ACCESS",
+        "rawContent": "EVENT ACCESS",
+        "left": 18,
+        "top": 12,
+        "fontSize": 10,
+        "fontFamily": "Arial",
+        "fontWeight": "bold",
+        "fill": "#c9e8ff",
+        "originX": "left",
+        "originY": "top"
+      },
+      {
+        "type": "i-text",
+        "version": "5.3.0",
+        "text": "YOUR EVENT NAME",
+        "rawContent": "YOUR EVENT NAME",
+        "left": 18,
+        "top": 31,
+        "fontSize": 18,
+        "fontFamily": "Arial",
+        "fontWeight": "bold",
+        "fill": "#ffffff",
+        "originX": "left",
+        "originY": "top"
+      },
+      {
+        "type": "i-text",
+        "version": "5.3.0",
+        "text": "{{Attendee Name}}",
+        "rawContent": "{{Attendee Name}}",
+        "left": 18,
+        "top": 85,
+        "fontSize": 18,
+        "fontFamily": "Arial",
+        "fontWeight": "bold",
+        "fill": "#132b52",
+        "originX": "left",
+        "originY": "top",
+        "dataBinding": {
+          "type": "variable",
+          "sheet": "Sheet1",
+          "field": "Attendee Name"
+        },
+        "editable": false
+      },
+      {
+        "type": "i-text",
+        "version": "5.3.0",
+        "text": "{{Organisation}}",
+        "rawContent": "{{Organisation}}",
+        "left": 18,
+        "top": 113,
+        "fontSize": 11,
+        "fontFamily": "Arial",
+        "fontWeight": "normal",
+        "fill": "#4b5d78",
+        "originX": "left",
+        "originY": "top",
+        "dataBinding": {
+          "type": "variable",
+          "sheet": "Sheet1",
+          "field": "Organisation"
+        },
+        "editable": false
+      },
+      {
+        "type": "i-text",
+        "version": "5.3.0",
+        "text": "ACCESS  {{Access Level}}",
+        "rawContent": "ACCESS  {{Access Level}}",
+        "left": 18,
+        "top": 143,
+        "fontSize": 11,
+        "fontFamily": "Arial",
+        "fontWeight": "bold",
+        "fill": "#1646a3",
+        "originX": "left",
+        "originY": "top",
+        "dataBinding": {
+          "type": "variable",
+          "sheet": "Sheet1",
+          "field": "Access Level"
+        },
+        "editable": false
+      },
+      {
+        "type": "rect",
+        "version": "5.3.0",
+        "left": 250,
+        "top": 91,
+        "width": 54,
+        "height": 54,
+        "fill": "#ffffff",
+        "strokeWidth": 2,
+        "originX": "left",
+        "originY": "top",
+        "stroke": "#1646a3"
+      },
+      {
+        "type": "i-text",
+        "version": "5.3.0",
+        "text": "QR",
+        "rawContent": "QR",
+        "left": 268,
+        "top": 108,
+        "fontSize": 12,
+        "fontFamily": "Arial",
+        "fontWeight": "bold",
+        "fill": "#1646a3",
+        "originX": "left",
+        "originY": "top"
+      },
+      {
+        "type": "i-text",
+        "version": "5.3.0",
+        "text": "{{Event Date}}",
+        "rawContent": "{{Event Date}}",
+        "left": 18,
+        "top": 177,
+        "fontSize": 9,
+        "fontFamily": "Arial",
+        "fontWeight": "normal",
+        "fill": "#68778d",
+        "originX": "left",
+        "originY": "top",
+        "dataBinding": {
+          "type": "variable",
+          "sheet": "Sheet1",
+          "field": "Event Date"
+        },
+        "editable": false
+      }
+    ],
+    "background": "#ffffff"
+  }
+}
