@@ -13,12 +13,12 @@ const activeStatus={
  pricing:{institution:300000,plans:{institution:{amount_ugx:300000,duration_days:365,team_seats:25}}},
  team:null,team_invitations:[]
 };
-async function mockApi(page){
+async function mockApi(page,status=activeStatus){
  await page.route("**/api/**",async route=>{
   const url=new URL(route.request().url()),path=url.pathname;
   let body={};
   try{body=route.request().postDataJSON()||{};}catch(_){}
-  if(path==="/api/auth"&&url.searchParams.get("action")==="me")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(activeStatus)});
+  if(path==="/api/auth"&&url.searchParams.get("action")==="me")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(status)});
   if(path==="/api/team"){
    if(body.action==="workspace")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({team:{id:"team-1",name:"Test Institution",owner_id:"institution-owner",owner_email:"owner@example.org",role:"owner",is_owner:true,active:true,expires_at:activeStatus.subscription.expires_at},members:state.members,invitations:state.invited,pending_invitations:[],seats_used:2+state.invited.length,seat_limit:25,can_invite:true,can_manage:true})});
    if(body.action==="invite"){state.invited.push({id:"invite-1",email:body.email,role:body.role,status:"pending",expires_at:"2026-12-28T00:00:00Z"});return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,invitation:state.invited.at(-1),delivery:"sent",message:"Invitation email sent."})});}
@@ -29,6 +29,15 @@ async function mockApi(page){
   }
   if(path==="/api/billing"){
    state.batchCalls.push(body.action);
+   if(body.action==="request_payment"){
+    state.paymentRequests.push({id:"payment-1",email:status.user.email,plan:body.plan,amount_ugx:300000,payment_reference:body.payment_reference,status:"pending",requested_at:"2026-12-21T00:00:00Z"});
+    return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({request:state.paymentRequests.at(-1),message:"Payment request submitted. Your plan remains locked until the administrator approves it."})});
+   }
+   if(body.action==="admin_list")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({requests:state.paymentRequests})});
+   if(body.action==="admin_review"){
+    const item=state.paymentRequests.find(x=>x.id===body.request_id);if(item)item.status=body.decision==="approve"?"approved":"rejected";
+    return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:item?.status,message:"Payment reviewed."})});
+   }
    if(body.action==="consume_batch")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,reservation_id:"123e4567-e89b-42d3-a456-426614174000"})});
    if(body.action==="complete_batch")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,result:{ok:true}})});
    if(body.action==="release_batch")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,result:{ok:true}})});
@@ -38,7 +47,7 @@ async function mockApi(page){
  });
 }
 test("browser: institutional workspace, role management and real PDF card generation",async()=>{
- state.invited=[];state.roles=[];state.batchCalls=[];state.members=[{id:"member-1",user_id:"member-user-1",email:"staff@example.org",role:"editor",joined_at:"2026-12-20T10:00:00Z"}];
+ state.invited=[];state.roles=[];state.batchCalls=[];state.paymentRequests=[];state.members=[{id:"member-1",user_id:"member-user-1",email:"staff@example.org",role:"editor",joined_at:"2026-12-20T10:00:00Z"}];
  const page=await browser.newPage({acceptDownloads:true});
  await page.addInitScript(()=>sessionStorage.setItem("joesStudioSession",JSON.stringify({access_token:"e2e-access-token",refresh_token:"e2e-refresh-token",expires_at:1890000000,token_type:"bearer"})));
  await mockApi(page);
@@ -84,3 +93,38 @@ test.before(async()=>{
  browser=await chromium.launch({headless:true});
 });
 test.after(async()=>{if(browser)await browser.close();if(server)server.kill();});
+
+test("browser: Mobile Money request stays pending until administrator approval",async()=>{
+ state.paymentRequests=[];state.batchCalls=[];
+ const freeStatus={...activeStatus,user:{id:"free-user",email:"free@example.org",phone:null},subscription:{user_id:"free-user",plan:"free",status:"active",starts_at:null,expires_at:null},entitlements:{...activeStatus.entitlements,plan:"free",active:false,included_batch_actions:2,custom_templates:false,custom_watermark:false,team_seats:1},features:{batch_allowed:true,custom_templates:false,custom_watermark:false,white_background:false,custom_background:false,bulk_tools:false,watermark_mandatory:true},team:null,team_invitations:[]};
+ const userPage=await browser.newPage();
+ await userPage.addInitScript(()=>sessionStorage.setItem("joesStudioSession",JSON.stringify({access_token:"free-user-token",refresh_token:"free-user-refresh",expires_at:1890000000,token_type:"bearer"})));
+ await mockApi(userPage,freeStatus);
+ await userPage.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded"});
+ await userPage.locator("#jsmOpen").waitFor({state:"visible"});
+ await userPage.locator("#jsmOpen").click();
+ await userPage.locator("#jsmPlan").selectOption("institution");
+ await userPage.locator('#jsmPanel [name="payment_reference"]').fill("E2E-MOBILE-MONEY-REFERENCE");
+ await userPage.locator('#jsmPanel [data-jsm="request"]').click();
+ await userPage.getByText("Payment request submitted. Your plan remains locked until the administrator approves it.",{exact:true}).waitFor();
+ assert.equal(state.paymentRequests[0].status,"pending");
+ assert.equal(freeStatus.entitlements.active,false);
+ await userPage.locator("#jsmNoticeOverlay button").click();
+ await userPage.locator("#jsmPanel [data-jsm=\"close\"]").click();
+ await userPage.close();
+
+ const adminStatus={...activeStatus,is_admin:true,user:{id:"admin-user",email:"admin@example.org",phone:null},team:null,team_invitations:[]};
+ const adminPage=await browser.newPage();
+ await adminPage.addInitScript(()=>sessionStorage.setItem("joesStudioSession",JSON.stringify({access_token:"admin-e2e-token",refresh_token:"admin-e2e-refresh",expires_at:1890000000,token_type:"bearer"})));
+ await mockApi(adminPage,adminStatus);
+ adminPage.on("dialog",dialog=>dialog.accept());
+ await adminPage.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded"});
+ await adminPage.locator("#jsmOpen").waitFor({state:"visible"});
+ await adminPage.locator("#jsmOpen").click();
+ await adminPage.getByRole("button",{name:"Refresh payment requests"}).waitFor();
+ await adminPage.getByRole("button",{name:"Approve & activate"}).waitFor();
+ await adminPage.getByRole("button",{name:"Approve & activate"}).click();
+ await adminPage.getByText("Payment approved; plan activated.",{exact:true}).waitFor();
+ assert.equal(state.paymentRequests[0].status,"approved");
+ await adminPage.close();
+});
