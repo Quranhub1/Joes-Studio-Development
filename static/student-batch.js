@@ -1486,7 +1486,7 @@
       this.state.photoFilesNormalized.clear();
       let indexed = 0;
       for (const file of Array.from(files || [])) {
-        if (!file?.name || !/\.(?:jpe?g|png|webp|gif|bmp)$/i.test(file.name)) continue;
+        if (!file?.name || !/\.(?:jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(file.name)) continue;
         this.state.photoFiles.set(file.name.toLowerCase(), file);
         this.state.photoFiles.set(file.name.replace(/\.[^.]+$/, "").toLowerCase(), file);
         const normalizedName = this.normalize(file.name.replace(/\.[^.]+$/, ""));
@@ -1531,8 +1531,8 @@
 
     async loadBadge(file) {
       if (!file) return;
-      const allowedType = /^image\/(?:png|jpeg|webp|svg\+xml)$/i.test(file.type || "");
-      const allowedName = /\.(?:png|jpe?g|webp|svg)$/i.test(file.name || "");
+      const allowedType = /^image\/(?:png|jpeg|webp|svg\+xml|heic|heif)$/i.test(file.type || "");
+      const allowedName = /\.(?:png|jpe?g|webp|svg|heic|heif)$/i.test(file.name || "");
       if (!allowedType && !allowedName) {
         Utils.toast("Choose a PNG, JPG, WebP or SVG logo image.", "error");
         return;
@@ -1543,13 +1543,24 @@
       }
 
       try {
-        const dataUrl = await this.fileToDataUrl(file);
+        let dataUrl, normalizedFile = file;
+        if (window.JoesImageIO?.prepare && !/svg\+xml/i.test(file.type || "") && !/\.svg$/i.test(file.name || "")) {
+          const prepared = await window.JoesImageIO.prepare(file, { maxSide: 2400, maxPixels: 12000000 });
+          dataUrl = prepared.dataUrl;
+          if (prepared.blob) {
+            const ext = prepared.blob.type === "image/png" ? "png" : prepared.blob.type === "image/webp" ? "webp" : "jpg";
+            const base = String(file.name || "school-logo").replace(/\.[^.]+$/, "");
+            normalizedFile = new File([prepared.blob], base + "." + ext, { type: prepared.blob.type || "image/jpeg", lastModified: Date.now() });
+          }
+        } else {
+          dataUrl = await this.fileToDataUrl(file);
+        }
         if (!/^data:image\//i.test(String(dataUrl || ""))) {
           throw new Error("The selected file did not produce a valid image.");
         }
-        // Commit only after the file has been read successfully. The same
-        // immutable data URL is reused for every student row and every copy.
-        this.state.badgeFile = file;
+        // Commit only after decode/normalization succeeds. The normalized copy
+        // is also safe to upload to the shared library (including HEIC input).
+        this.state.badgeFile = normalizedFile;
         this.state.badgeDataUrl = dataUrl;
         this.refresh();
         Utils.toast("Custom logo loaded: " + file.name);
@@ -1587,6 +1598,11 @@
     },
 
     async fileToDataUrl(file) {
+      if (window.JoesImageIO?.toDataUrl &&
+          (/^image\/(?:png|jpeg|webp|gif|bmp|avif|heic|heif)$/i.test(file?.type || "") ||
+           /\.(?:png|jpe?g|webp|gif|bmp|avif|heic|heif)$/i.test(file?.name || ""))) {
+        return window.JoesImageIO.toDataUrl(file, { maxSide: 3600, maxPixels: 24000000 });
+      }
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result);
@@ -2808,7 +2824,7 @@
       const file = e.target.files?.[0]; if (!file) return;
       await Batch.loadBadge(file);
       if (Batch.state.badgeFile === file && Batch.state.badgeDataUrl) {
-        try { await Batch.uploadSharedAsset(file, "logo"); Batch.notify("Logo saved to the shared Joes Studio library."); }
+        try { await Batch.uploadSharedAsset(Batch.state.badgeFile || file, "logo"); Batch.notify("Logo saved to the shared Joes Studio library."); }
         catch (error) { Batch.notify("Logo loaded for this batch, but shared saving failed: " + error.message, "error"); }
       }
     });
