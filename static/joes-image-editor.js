@@ -121,6 +121,54 @@
         if (button) { button.classList.remove("bg-red-100","text-red-700"); button.setAttribute("aria-pressed","false"); }
       });
     },
+    async processPortrait(mode) {
+      const img = activeImage(); if (!img) return;
+      const enhancer = window.JoesStudentPhotoEnhancer;
+      if (!enhancer?.process) {
+        window.Utils?.toast?.("Portrait processing is not available. Reload the page and try again.", "error");
+        return;
+      }
+      const buttonId = "imageEditor_" + mode;
+      const button = document.getElementById(buttonId);
+      const originalLabel = button?.textContent;
+      if (button) { button.disabled = true; button.textContent = "Processing…"; }
+      try {
+        const element = img.getElement?.();
+        const source = element?.currentSrc || element?.src;
+        if (!source) throw new Error("The selected image could not be read.");
+        window.Utils?.toast?.(mode === "whiteBackground" ? "Separating portrait and applying a white background…" : mode === "upscale" ? "Running AI portrait enhancement and upscaling…" : "Enhancing portrait…", "info");
+        const options = {
+          strength: "natural",
+          maxSide: mode === "upscale" ? 1200 : 1800,
+          whiteBackground: mode === "whiteBackground",
+          aiUpscale: mode === "upscale"
+        };
+        const output = await enhancer.process(source, options);
+        const replacement = await new Promise((resolve, reject) => {
+          const image = new Image();
+          image.onload = () => resolve(image);
+          image.onerror = () => reject(new Error("The processed image could not be decoded."));
+          image.src = output;
+        });
+        if (typeof img.setElement !== "function") throw new Error("This image object cannot be safely replaced by the editor.");
+        const oldWidth = Number(img.width) || element.naturalWidth || element.width;
+        const oldHeight = Number(img.height) || element.naturalHeight || element.height;
+        const oldScaleX = Number(img.scaleX) || 1, oldScaleY = Number(img.scaleY) || 1;
+        img.setElement(replacement);
+        img.set({
+          scaleX: oldScaleX * oldWidth / replacement.naturalWidth,
+          scaleY: oldScaleY * oldHeight / replacement.naturalHeight
+        });
+        img.setCoords();
+        refresh(img);
+        window.Utils?.toast?.(mode === "whiteBackground" ? "White-background portrait applied to the selected image." : mode === "upscale" ? "AI-enhanced portrait applied to the selected image." : "Portrait enhancement applied to the selected image.", "success");
+      } catch (error) {
+        console.error("Joes Studio portrait processing failed:", error);
+        window.Utils?.toast?.(error.message || "Portrait processing failed.", "error");
+      } finally {
+        if (button) { button.disabled = false; button.textContent = originalLabel || (mode === "whiteBackground" ? "White background" : mode === "upscale" ? "AI upscale" : "Enhance portrait"); }
+      }
+    },
     async download() {
       const img = activeImage(); if (!img) return;
       const element = img.getElement?.();
