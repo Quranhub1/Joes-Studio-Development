@@ -119,6 +119,29 @@ test.before(async()=>{
 });
 test.after(async()=>{if(browser)await browser.close();if(server)server.kill();});
 
+
+test("browser: individual Photo Studio applies per-student edits without replacing the original",async()=>{
+ const page=await browser.newPage();
+ await page.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded"});
+ await page.evaluate(()=>{
+  const row={Photo:"portrait.png",__embeddedPhoto:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p1sAAAAASUVORK5CYII="};
+  window.__photoStudioTestRow=row;
+  window.JoesStudentBatch.state.templateFields=["Photo"];
+  window.JoesStudentBatch.enhanceStudentPhoto=async source=>source;
+  window.JoesStudentBatch.openRowPhotoStudio(row);
+ });
+ await page.locator("#joesIndividualPhotoStudio").waitFor({state:"visible"});
+ await page.getByRole("button",{name:"Apply to card"}).click();
+ await page.waitForFunction(()=>!!window.__photoStudioTestRow?.__photoOverrides?.Photo);
+ const result=await page.evaluate(()=>({
+  override:window.__photoStudioTestRow.__photoOverrides.Photo,
+  original:window.__photoStudioTestRow.__embeddedPhoto
+ }));
+ assert.equal(result.override,result.original);
+ assert.ok(result.original.startsWith("data:image/png;base64,"));
+ await page.close();
+});
+
 test("browser: Mobile Money request stays pending until administrator approval",async()=>{
  state.paymentRequests=[];state.batchCalls=[];
  const freeStatus={...activeStatus,user:{id:"free-user",email:"free@example.org",phone:null},subscription:{user_id:"free-user",plan:"free",status:"active",starts_at:null,expires_at:null},entitlements:{...activeStatus.entitlements,plan:"free",active:false,included_batch_actions:2,custom_templates:false,custom_watermark:false,team_seats:1},features:{batch_allowed:true,custom_templates:false,custom_watermark:false,white_background:false,custom_background:false,bulk_tools:false,watermark_mandatory:true},team:null,team_invitations:[]};
