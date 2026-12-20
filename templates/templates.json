@@ -1,5 +1,27 @@
 [
   {
+    "id": "kshs-clearance-card-html",
+    "name": "KSHS Student Clearance Card",
+    "desc": "Kampala School of Health Sciences student clearance card. Opens the repository's print-ready HTML layout in a new tab.",
+    "category": "Examination Cards",
+    "type": "html-template",
+    "thumbnail": "./templates/previews/clearance-card.svg",
+    "url": "./templates/CLEARANCE%20CARD.html",
+    "tags": [
+      "KSHS",
+      "clearance card",
+      "student",
+      "registration",
+      "payments",
+      "meals",
+      "printable",
+      "HTML"
+    ],
+    "style": "White landscape • 160 × 100 mm",
+    "sourceName": "Joes Studio template repository",
+    "sourceUrl": "https://github.com/Quranhub1/Joes-Studio-Development/blob/main/templates/CLEARANCE%20CARD.html"
+  },
+  {
     "id": "student-id-kshs",
     "name": "KSHS Student ID Card",
     "desc": "Editable green student identification layout using KSHS name styling; add the official logo from Logos & Branding.",
