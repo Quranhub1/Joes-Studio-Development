@@ -15,7 +15,7 @@
   function stateFor(img) {
     let state = states.get(img);
     if (!state) {
-      state = { filters: (img.filters || []).slice(), brightness: 0, contrast: 0, saturation: 0, blur: 0, grayscale: false, sepia: false };
+      state = { filters: (img.filters || []).slice(), original: { angle: Number(img.angle) || 0, flipX: !!img.flipX, flipY: !!img.flipY, opacity: Number.isFinite(img.opacity) ? img.opacity : 1 }, brightness: 0, contrast: 0, saturation: 0, blur: 0, grayscale: false, sepia: false };
       states.set(img, state);
     }
     return state;
@@ -81,10 +81,11 @@
     },
     reset() {
       const img = activeImage(); if (!img) return;
-      states.delete(img);
-      img.filters = [];
-      img.set({ angle: 0, flipX: false, flipY: false, opacity: 1 });
+      const state = stateFor(img);
+      img.filters = state.filters.slice();
+      img.set(state.original);
       img.applyFilters(); img.setCoords(); refresh(img);
+      states.delete(img);
       ["brightness","contrast","saturation","blur"].forEach(name => {
         const input = document.getElementById("imageEditor_" + name);
         const output = document.getElementById("imageEditor_" + name + "Value");
