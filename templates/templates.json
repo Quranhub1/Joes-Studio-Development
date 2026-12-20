@@ -784,5 +784,74 @@
     "style": "Royal purple and ivory",
     "sourceName": "Joes Studio repository",
     "sourceUrl": "https://github.com/Quranhub1/Joes-Studio-Development/blob/main/templates/student_card_05.json"
+  },
+  {
+    "id": "commons-id-card-template-guruleninn",
+    "name": "Public-Domain ID Card Artwork",
+    "desc": "Original Wikimedia Commons ID-card SVG. Opens as vector artwork; add your own editable name, photo and institution details. Source artwork is large and requires internet access.",
+    "category": "Student IDs & Badges",
+    "type": "svg-template",
+    "thumbnail": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Id-card-template.svg/408px-Id-card-template.svg.png",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Id-card-template.svg",
+    "tags": [
+      "ID card",
+      "identity",
+      "public domain",
+      "Wikimedia Commons",
+      "vector"
+    ],
+    "style": "Original vertical ID card vector",
+    "sourceName": "Wikimedia Commons · Guruleninn",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Id-card-template.svg",
+    "creator": "Guruleninn",
+    "license": "Public domain (PD-ineligible)",
+    "licenseUrl": "https://commons.wikimedia.org/wiki/File:Id-card-template.svg"
+  },
+  {
+    "id": "openclipart-certificate-guilloche-2025",
+    "name": "Guilloché Security Certificate",
+    "desc": "Original editable Inkscape certificate with a guilloché border. Source SVG is loaded from OpenClipart; internet access is required.",
+    "category": "Certificates",
+    "type": "svg-template",
+    "thumbnail": "https://openclipart.org/download/354207?disposition=attachment",
+    "url": "https://openclipart.org/download/354207?disposition=attachment",
+    "tags": [
+      "certificate",
+      "guilloche",
+      "diploma",
+      "security border",
+      "OpenClipart",
+      "CC0"
+    ],
+    "style": "Guilloché vector certificate",
+    "sourceName": "OpenClipart · Raf",
+    "sourceUrl": "https://openclipart.org/detail/354207/certificate",
+    "creator": "Raf",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "openclipart-certificate-award-a4",
+    "name": "A4 Certificate of Award",
+    "desc": "Landscape A4 certificate-of-award vector design from OpenClipart. Imported as editable SVG artwork; internet access is required.",
+    "category": "Certificates",
+    "type": "svg-template",
+    "thumbnail": "https://openclipart.org/download/312035",
+    "url": "https://openclipart.org/download/312035",
+    "tags": [
+      "certificate",
+      "award",
+      "A4",
+      "landscape",
+      "school",
+      "OpenClipart",
+      "CC0"
+    ],
+    "style": "A4 landscape award certificate",
+    "sourceName": "OpenClipart · Arvin61r58",
+    "sourceUrl": "https://openclipart.org/detail/312035/certificate-of-award-2-a4",
+    "creator": "Arvin61r58",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
   }
 ]
