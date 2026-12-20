@@ -71,7 +71,38 @@ test("Mobile Money payments remain pending until manual administrator review",()
 });
 
 test("modified application and browser test JavaScript parses cleanly",()=>{
- for(const file of ["api/_lib.js","api/auth.js","api/billing.js","api/team.js","static/monetization.js","static/student-batch.js","tests/e2e/server.js","tests/e2e/browser-e2e.spec.js"]){
-  assert.doesNotThrow(()=>new vm.Script(fs.readFileSync(path.join(__dirname,"..",file),"utf8"),{filename:file}),file+" syntax");
+ for(const file of ["api/_lib.js","api/auth.js","api/billing.js","api/team.js","static/monetization.js","static/student-batch.js","static/student-photo-enhancer.js","tests/e2e/server.js","tests/e2e/browser-e2e.spec.js"]){
+  try{new vm.Script(fs.readFileSync(path.join(__dirname,"..",file),"utf8"),{filename:file});}catch(error){assert.fail(file+" syntax: "+error.stack);}
  }
+});
+
+test("Photo Studio uses local AI segmentation, face-aware automatic lighting and safe fallback diagnostics",()=>{
+ const engine=fs.readFileSync(path.join(__dirname,"../static/student-photo-enhancer.js"),"utf8");
+ const batch=fs.readFileSync(path.join(__dirname,"../static/student-batch.js"),"utf8");
+ assert.match(engine,/ImageSegmenter\.createFromOptions/);
+ assert.match(engine,/FaceLandmarker\.createFromOptions/);
+ assert.match(engine,/makeFaceMask/);
+ assert.match(engine,/faceLift:s\.faceMean/);
+ assert.match(engine,/background boundary pixels are not near-white/);
+ assert.match(engine,/this\.mask\(fallbackData,w,h\)/);
+ assert.match(batch,/backgroundMode: settings\.backgroundMode/);
+ assert.match(batch,/openRowPhotoStudio/);
+ assert.match(batch,/applyButton\.onclick=async/);
+ assert.match(batch,/row\.__photoOverrides\[field\]=processed/);
+ assert.match(batch,/manualStrokes:strokes/);
+ assert.match(batch,/quality:"export"/);
+ assert.match(batch,/lowMemoryDevice/);
+ assert.match(batch,/aiUpscale: false/);
+ assert.match(batch,/Original photos are never overwritten/);
+});
+
+test("main editor Photo Studio inline method parses and is wired to the toolbar",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
+ const start=html.indexOf("openPhotoStudio: function () {");
+ const end=html.indexOf("handleImageUpload: function (input)",start);
+ assert.ok(start>=0&&end>start,"standalone Photo Studio method must exist");
+ const method=html.slice(start,end);
+ assert.doesNotThrow(()=>new vm.Script("({"+method+"handleImageUpload:function(){}})"));
+ assert.match(html,/App\.tools\.openPhotoStudio\(\)/);
+ assert.match(html,/fabric\.Image\.fromURL\(output,img=>/);
 });

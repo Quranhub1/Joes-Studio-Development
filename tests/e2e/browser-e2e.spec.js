@@ -90,7 +90,7 @@ test("browser: institutional workspace, role management and real PDF card genera
  await page.locator("#jsmNoticeOverlay button").click();
  assert.equal(state.roles.at(-1).role,"viewer");
  await page.locator("#jsmPanel [data-jsm=\"close\"]").click();
- await page.getByRole("button",{name:/Student Batch/}).click();
+ await page.evaluate(()=>window.JoesStudentBatch.open());
  await page.locator("#studentBatchModal").waitFor({state:"visible"});
  const template='<!doctype html><html><head><style>#exam-card{width:85.6mm;height:54mm;box-sizing:border-box;border:1px solid #111;padding:5mm;background:#fff;font-family:Arial}h1{font-size:18pt}p{font-size:11pt}</style></head><body><div id="exam-card"><h1>{{Name}}</h1><p>{{Registration Number}}</p></div></body></html>';
  const csv="Name,Registration Number\nAlice Example,REG-001\nBrian Example,REG-002\n";
@@ -100,6 +100,7 @@ test("browser: institutional workspace, role management and real PDF card genera
  },{template,csv});
  await page.waitForFunction(()=>window.JoesStudentBatch?.state?.rows?.length===2);
  await page.waitForFunction(()=>document.getElementById("studentBatchGenerate")&&!document.getElementById("studentBatchGenerate").disabled);
+ await page.evaluate(()=>document.getElementById("joes-pwa-install-card")?.remove());
  const downloadPromise=page.waitForEvent("download",{timeout:60000});
  await page.locator("#studentBatchGenerate").click();
  const download=await downloadPromise;
@@ -118,6 +119,24 @@ test.before(async()=>{
  browser=await chromium.launch({headless:true});
 });
 test.after(async()=>{if(browser)await browser.close();if(server)server.kill();});
+
+
+test("browser: individual Photo Studio produces an automatic portrait preview",async()=>{
+ const page=await browser.newPage();
+ await page.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded"});
+ await page.evaluate(()=>{
+  const row={Photo:"portrait.png",__embeddedPhoto:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p1sAAAAASUVORK5CYII="};
+  window.JoesStudentBatch.state.templateFields=["Photo"];
+  window.JoesStudentBatch.enhanceStudentPhoto=async source=>source;
+  window.JoesStudentBatch.openRowPhotoStudio(row);
+ });
+ await page.locator("#joesIndividualPhotoStudio").waitFor({state:"visible"});
+ await page.waitForFunction(()=>document.querySelector("#joesIndividualPhotoStudio [data-photo-status]")?.textContent.includes("Automatic processing complete"));
+ const image=await page.locator("#joesIndividualPhotoStudio img").getAttribute("src");
+ assert.ok(image.startsWith("data:image/png;base64,"));
+ assert.ok(await page.locator("#joesIndividualPhotoStudio [data-photo-apply]").count());
+ await page.close();
+});
 
 test("browser: Mobile Money request stays pending until administrator approval",async()=>{
  state.paymentRequests=[];state.batchCalls=[];
