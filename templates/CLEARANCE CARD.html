@@ -340,7 +340,7 @@
   const guideButton=document.getElementById("joesDownloadGuide");
   const status=document.getElementById("joesTemplateStatus");
   let items=[];
-  const getBase=()=>{try{return window.opener&&!window.opener.closed?window.opener.location.href:window.location.href;}catch(_){return window.location.href;}};
+  const getBase=()=>{try{return window.opener&&!window.opener.closed?window.opener.location.href:new URL("../",window.location.href).href;}catch(_){return new URL("../",window.location.href).href;}};
   const getUrl=item=>new URL(item.url,getBase()).href;
   fetch("./templates.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error("Template library unavailable");return r.json();}).then(data=>{
     items=data.filter(item=>item && item.url && ["template","html-template"].includes(item.type));
