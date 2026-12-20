@@ -132,10 +132,9 @@ test("browser: individual Photo Studio applies per-student edits without replaci
   window.JoesStudentBatch.openRowPhotoStudio(row);
  });
  await page.locator("#joesIndividualPhotoStudio").waitFor({state:"visible"});
- await page.getByText(/Automatic processing complete/).waitFor();
+ await page.locator("#joesIndividualPhotoStudio [data-photo-status]").waitFor({state:"visible"});
+ await page.waitForFunction(()=>document.querySelector("#joesIndividualPhotoStudio [data-photo-status]")?.textContent.includes("Automatic processing complete"));
  await page.locator("#joesIndividualPhotoStudio [data-photo-apply]").click({force:true});
- await page.waitForTimeout(100);
- console.log("Photo Studio apply debug",await page.evaluate(()=>({status:document.querySelector("#joesIndividualPhotoStudio p")?.textContent,started:document.getElementById("joesIndividualPhotoStudio")?.dataset.applyStarted,hasProcessed:document.getElementById("joesIndividualPhotoStudio")?.dataset.hasProcessed,busy:document.getElementById("joesIndividualPhotoStudio")?.dataset.renderBusy,keys:Object.keys(window.__photoStudioTestRow?.__photoOverrides||{})})));
  await page.waitForFunction(()=>Object.keys(window.__photoStudioTestRow?.__photoOverrides||{}).length>0);
  const result=await page.evaluate(()=>({
   override:Object.values(window.__photoStudioTestRow.__photoOverrides)[0],
@@ -149,7 +148,7 @@ test("browser: individual Photo Studio applies per-student edits without replaci
 
 test("browser: standalone AI Photo Studio adds a processed portrait to the main canvas",async()=>{
  const page=await browser.newPage();
- await page.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded"});
+ await page.goto("http://127.0.0.1:4173/",{waitUntil:"load"});
  await page.waitForFunction(()=>window.App?.tools?.openPhotoStudio&&window.App?.canvas);
  await page.evaluate(()=>{
   const png="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p1sAAAAASUVORK5CYII=";
