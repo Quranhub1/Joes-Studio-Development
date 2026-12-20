@@ -1618,8 +1618,19 @@
       return /(badge|logo|crest|emblem|seal)/i.test(key);
     },
 
+    getPhotoOverride(row,field=""){
+      const overrides=row?.__photoOverrides||{};
+      if(overrides[field])return overrides[field];
+      const target=this.normalize(field);
+      const match=Object.keys(overrides).find(key=>this.normalize(key)===target);
+      if(match)return overrides[match];
+      const keys=Object.keys(overrides);
+      return keys.length===1&&this.isStudentPhotoField(field)?overrides[keys[0]]:"";
+    },
+
     async resolvePhoto(value, row, field = "") {
-      if (row?.__photoOverrides?.[field]) return row.__photoOverrides[field];
+      const override=this.getPhotoOverride(row,field);
+      if(override)return override;
       if (row?.__embeddedPhoto && (this.isStudentPhotoField(field) || !field)) {
         return row.__embeddedPhoto;
       }
@@ -1750,7 +1761,7 @@
 
       if (!resolved) return false;
 
-      const hasOverride = !!row?.__photoOverrides?.[field];
+      const hasOverride = !!this.getPhotoOverride(row,field);
       const processed = isPhoto && !hasOverride ? await this.enhanceStudentPhoto(resolved, options) : resolved;
       const src = this.imageSourceForTemplate(processed);
       if (!src) return false;
@@ -1846,7 +1857,7 @@
           const placeholder = body.querySelector(".photo-placeholder, #photo-placeholder, #out-photo-placeholder");
           if (photoData) {
             // Apply enhancement to the common image-placeholder path as well.
-            const processedPhoto = row?.__photoOverrides?.[field] ? photoData : await this.enhanceStudentPhoto(photoData, options);
+            const processedPhoto = this.getPhotoOverride(row,field) ? photoData : await this.enhanceStudentPhoto(photoData, options);
             img.setAttribute("src", this.imageSourceForTemplate(processedPhoto));
             img.style.display = "block";
             img.removeAttribute("alt");
