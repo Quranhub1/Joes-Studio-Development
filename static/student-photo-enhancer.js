@@ -179,7 +179,7 @@
       const jpegQuality = Number.isFinite(Number(opt.jpegQuality))
         ? clamp(Number(opt.jpegQuality), 0.5, 0.95)
         : (max <= 1000 ? 0.78 : 0.9);
-      const processedUrl = c.toDataURL(transparentOutput ? "image/png" : "image/jpeg", jpegQuality);
+      let processedUrl = c.toDataURL(transparentOutput ? "image/png" : "image/jpeg", jpegQuality);
       const upscaleReport = { requested: opt.aiUpscale === true, applied: false, reason: null };
       if (upscaleReport.requested) {
         if (transparentOutput) {
