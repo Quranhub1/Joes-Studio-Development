@@ -2396,7 +2396,7 @@
       button("Undo stroke",()=>{strokes.pop();drawBrush();render();});
       button("Clear strokes",()=>{strokes.length=0;drawBrush();render();});
       background.addEventListener("change",()=>{this.state.photoEnhancement.backgroundMode=background.value;render();});
-      button("Apply to card",()=>{if(!processed||busy)return;row.__photoOverrides=row.__photoOverrides||{};row.__photoOverrides[field]=processed;this.clearPhotoCache();overlay.remove();this.previewBatch();this.notify("Photo correction applied to this student card.");},true);
+      button("Apply to card",async()=>{if(!processed||busy)return;busy=true;status.textContent="Rendering full-resolution photo for printing…";try{const finalPhoto=await this.enhanceStudentPhoto(source,{quality:"export",manualStrokes:strokes});row.__photoOverrides=row.__photoOverrides||{};row.__photoOverrides[field]=finalPhoto;this.clearPhotoCache();overlay.remove();this.previewBatch();this.notify("Full-resolution photo correction applied to this student card.");}catch(error){status.textContent="Could not render the print-resolution photo. The original remains unchanged.";console.warn(error);}finally{busy=false;}},true);
       button("Use original",()=>{if(row.__photoOverrides)delete row.__photoOverrides[field];this.clearPhotoCache();overlay.remove();this.previewBatch();});
       const close=document.createElement("button");close.type="button";close.textContent="Close";close.className="mt-3 rounded-lg border px-3 py-2 text-xs";close.addEventListener("click",()=>overlay.remove());panel.appendChild(close);
       document.body.appendChild(overlay);await render();
