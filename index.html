@@ -10193,6 +10193,16 @@
               const items = await response.json();
               if (!Array.isArray(items)) throw new Error("Template catalogue has an invalid format.");
               this.data = items;
+              await this.loadSharedAssets();
+              const uploadInput = document.getElementById("templateSharedUploadInput");
+              if (uploadInput && !uploadInput.dataset.bound) {
+                uploadInput.dataset.bound = "true";
+                uploadInput.addEventListener("change", event => this.uploadTemplateFile(event.target.files?.[0]));
+              }
+              if (!this.sharedRefreshBound) {
+                this.sharedRefreshBound = true;
+                window.addEventListener("joes-studio-shared-assets-updated", () => this.loadSharedAssets());
+              }
               const search = document.getElementById("templateSearch");
               if (search && !search.dataset.bound) {
                 search.dataset.bound = "true";
@@ -10207,6 +10217,55 @@
               const grid = document.getElementById("templateGrid");
               if (grid) grid.innerHTML = '<p class="col-span-full p-6 text-sm text-red-600">The template library could not be loaded. Check the local templates folder and reload.</p>';
               Utils.toast("Template loading failed", "error");
+            }
+          },
+
+          loadSharedAssets: async function () {
+            try {
+              const response = await fetch("/api/assets", { cache: "no-store" });
+              if (!response.ok) throw new Error("Shared library HTTP " + response.status);
+              const payload = await response.json();
+              const shared = Array.isArray(payload.items) ? payload.items : [];
+              shared.sort((a, b) => new Date(b.uploadedAt || 0).getTime() - new Date(a.uploadedAt || 0).getTime());
+              shared.forEach((item, index) => {
+                item.isLatest = index === 0 && item.uploadedAt &&
+                  Date.now() - new Date(item.uploadedAt).getTime() < 7 * 24 * 60 * 60 * 1000;
+              });
+              const builtIn = this.data.filter(item => !item.sharedUpload);
+              this.data = [...shared, ...builtIn];
+              this.renderGallery();
+            } catch (error) {
+              console.warn("Shared template library could not be refreshed:", error);
+            }
+          },
+
+          chooseUploadTemplate: function () {
+            const input = document.getElementById("templateSharedUploadInput");
+            if (input) { input.value = ""; input.click(); }
+          },
+
+          uploadTemplateFile: async function (file) {
+            if (!file) return;
+            const ext = (file.name.match(/\.([a-z0-9]+)$/i) || [,""])[1].toLowerCase();
+            if (!["html", "htm", "json", "paper"].includes(ext)) {
+              Utils.toast("Choose an HTML, HTM, JSON or PAPER template.", "error");
+              return;
+            }
+            if (!file.size || file.size > 20 * 1024 * 1024) {
+              Utils.toast("Template must be non-empty and no larger than 20 MB.", "error");
+              return;
+            }
+            try {
+              const batch = window.JoesStudentBatch;
+              if (!batch?.uploadSharedAsset) throw new Error("The shared upload service is not ready. Reload the page.");
+              await batch.uploadSharedAsset(file, "template");
+              await this.loadSharedAssets();
+              Utils.toast("Template saved to the shared Joes Studio library. It is now visible to everyone.", "success");
+            } catch (error) {
+              Utils.toast(error.message || "Template upload failed.", "error");
+            } finally {
+              const input = document.getElementById("templateSharedUploadInput");
+              if (input) input.value = "";
             }
           },
 
@@ -10322,6 +10381,13 @@
               studioName.textContent = "JOES STUDIO";
               studioMark.append(studioLogo, studioName);
               preview.appendChild(studioMark);
+
+              if (item.isLatest) {
+                const latest = document.createElement("span");
+                latest.className = "absolute top-2 left-2 z-10 rounded-full bg-amber-400 text-slate-950 px-2 py-1 text-[9px] font-extrabold tracking-wide shadow";
+                latest.textContent = "LATEST";
+                preview.appendChild(latest);
+              }
 
               const type = document.createElement("span");
               type.className = "absolute bottom-2 left-2 rounded-full px-2 py-0.5 bg-white/95 text-slate-600 text-[9px] font-bold uppercase tracking-wide border border-slate-200 shadow-sm";
@@ -10577,7 +10643,10 @@
                   console.warn("Logo preview could not be persisted in browser storage.", error);
                 }
                 this.renderGallery();
-                Utils.toast("Logo uploaded. Its preview is now visible in the Your Own Logo box. Select that box again to insert it into the canvas.", "success");
+                Promise.resolve(window.JoesStudentBatch?.uploadSharedAsset?.(file, "logo"))
+                  .then(() => this.loadSharedAssets())
+                  .then(() => Utils.toast("Logo saved to the shared Joes Studio library and is now visible to everyone.", "success"))
+                  .catch(error => Utils.toast("Logo preview is ready, but shared saving failed: " + (error.message || "Upload failed."), "error"));
               };
               reader.onerror = () => Utils.toast("The selected logo could not be read.", "error");
               reader.readAsDataURL(file);
