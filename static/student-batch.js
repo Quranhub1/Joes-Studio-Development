@@ -2730,6 +2730,15 @@
       .replace(/'/g, "&#39;");
   }
 
+  window.addEventListener("joes-studio-shared-assets-updated", () => {
+    Batch.state.existingLogosLoaded = false;
+    Batch.state.existingTemplatesLoaded = false;
+    if (!document.getElementById("studentBatchModal")?.classList.contains("hidden")) {
+      Batch.loadExistingLogoOptions();
+      Batch.loadExistingTemplateOptions();
+    }
+  });
+
   window.addEventListener("message", async (event) => {
     if (event.origin !== window.location.origin) return;
     const data = event.data || {};
