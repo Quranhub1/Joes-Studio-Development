@@ -86,6 +86,10 @@ test("Photo Studio uses local AI segmentation, face-aware automatic lighting and
  assert.match(engine,/background boundary pixels are not near-white/);
  assert.match(engine,/this\.mask\(fallbackData,w,h\)/);
  assert.match(batch,/backgroundMode: settings\.backgroundMode/);
+ assert.match(batch,/openRowPhotoStudio/);
+ assert.match(batch,/manualStrokes:strokes/);
+ assert.match(batch,/quality:"export"/);
+ assert.match(batch,/lowMemoryDevice/);
  assert.match(batch,/aiUpscale: false/);
  assert.match(batch,/Original photos are never overwritten/);
 });
