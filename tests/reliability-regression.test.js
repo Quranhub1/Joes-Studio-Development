@@ -50,5 +50,7 @@ test("service worker preserves versioned asset cache keys and removes duplicate 
   assert.match(sw, /CACHE_PREFIX \+ "v12"/);
   assert.match(sw, /return url\.href/);
   assert.match(sw, /Versioned assets are network-first/);
+  assert.match(sw, /fallback\.then\(response =>/);
+  assert.doesNotMatch(sw, /if \(fallback\) return fallback/);
   assert.equal((html.match(/static\/offline-status\.js/g) || []).length, 1);
 });
