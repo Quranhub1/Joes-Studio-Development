@@ -2823,7 +2823,7 @@
     document.getElementById("studentBatchBadgeInput")?.addEventListener("change", async e => {
       const file = e.target.files?.[0]; if (!file) return;
       await Batch.loadBadge(file);
-      if (Batch.state.badgeFile === file && Batch.state.badgeDataUrl) {
+      if (Batch.state.badgeFile && Batch.state.badgeDataUrl) {
         try { await Batch.uploadSharedAsset(Batch.state.badgeFile || file, "logo"); Batch.notify("Logo saved to the shared Joes Studio library."); }
         catch (error) { Batch.notify("Logo loaded for this batch, but shared saving failed: " + error.message, "error"); }
       }
