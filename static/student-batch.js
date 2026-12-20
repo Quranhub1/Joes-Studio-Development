@@ -8,6 +8,8 @@
       templateFile: null,
       templateName: "",
       templateMode: "",
+      existingTemplates: [],
+      existingTemplatesLoaded: false,
       htmlText: "",
       htmlRoot: null,
       htmlStyles: "",
@@ -595,12 +597,77 @@
 
     open() {
       document.getElementById("studentBatchModal")?.classList.remove("hidden");
+      this.loadExistingTemplateOptions();
       this.refresh();
     },
 
     close() {
       document.getElementById("studentBatchModal")?.classList.add("hidden");
       this.cleanupPreview();
+    },
+
+    async loadExistingTemplateOptions() {
+      const select = document.getElementById("studentBatchExistingTemplate");
+      const loadButton = document.getElementById("studentBatchLoadExistingTemplate");
+      if (!select) return;
+      if (!this.state.existingTemplatesLoaded) {
+        select.innerHTML = '<option value="">Loading existing templates…</option>';
+        try {
+          const response = await fetch("./templates/templates.json", { cache: "no-cache" });
+          if (!response.ok) throw new Error("Template library HTTP " + response.status);
+          const catalog = await response.json();
+          this.state.existingTemplates = (Array.isArray(catalog) ? catalog : []).filter(item =>
+            item && item.url && /\.html?$/i.test(item.url) &&
+            ["html-template", "template"].includes(item.type)
+          );
+          this.state.existingTemplatesLoaded = true;
+        } catch (error) {
+          console.error("Could not load existing HTML templates", error);
+          select.innerHTML = '<option value="">Template library unavailable — use Open HTML Template File</option>';
+          if (loadButton) loadButton.disabled = true;
+          return;
+        }
+      }
+      select.innerHTML = '<option value="">Choose an existing HTML template…</option>';
+      this.state.existingTemplates.forEach((item, index) => {
+        const option = document.createElement("option");
+        option.value = String(index);
+        option.textContent = item.name || item.url;
+        select.appendChild(option);
+      });
+      if (!this.state.existingTemplates.length) {
+        select.innerHTML = '<option value="">No HTML templates are listed in the template library</option>';
+      }
+      if (loadButton) loadButton.disabled = !select.value;
+    },
+
+    async loadExistingTemplate() {
+      const select = document.getElementById("studentBatchExistingTemplate");
+      const button = document.getElementById("studentBatchLoadExistingTemplate");
+      const item = this.state.existingTemplates[Number(select?.value)];
+      if (!item) return;
+      if (button) { button.disabled = true; button.innerHTML = '<i class="ph ph-spinner animate-spin mr-1"></i> Loading…'; }
+      try {
+        const url = new URL(item.url, window.location.href);
+        if (url.origin !== window.location.origin || !/^\/templates\/[a-z0-9_ %.-]+\.html?$/i.test(url.pathname)) {
+          throw new Error("This template URL is not an allowed repository HTML path.");
+        }
+        const response = await fetch(url.href, { cache: "no-cache" });
+        if (!response.ok) throw new Error("Template file HTTP " + response.status);
+        const content = await response.text();
+        await this.loadTemplate({
+          name: (item.name || "Selected template") + (url.pathname.match(/\.html?$/i)?.[0] || ".html"),
+          text: async () => content
+        });
+      } catch (error) {
+        console.error("Existing template load failed", error);
+        this.notify("Could not load selected template: " + error.message, "error");
+      } finally {
+        if (button) {
+          button.innerHTML = '<i class="ph ph-layout mr-1"></i> Load Selected Template';
+          button.disabled = !select?.value;
+        }
+      }
     },
 
     chooseTemplate() {
@@ -2599,6 +2666,11 @@
       event.preventDefault();
       Batch.print();
     });
+    document.getElementById("studentBatchExistingTemplate")?.addEventListener("change", e => {
+      const button = document.getElementById("studentBatchLoadExistingTemplate");
+      if (button) button.disabled = !e.target.value;
+    });
+    document.getElementById("studentBatchLoadExistingTemplate")?.addEventListener("click", () => Batch.loadExistingTemplate());
     document.getElementById("studentBatchTemplateInput")?.addEventListener("change", e => Batch.loadTemplate(e.target.files[0]));
     document.getElementById("studentBatchExcelInput")?.addEventListener("change", e => Batch.loadExcel(e.target.files[0]));
     document.getElementById("studentBatchPhotoInput")?.addEventListener("change", e => Batch.loadPhotos(e.target.files));
