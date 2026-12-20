@@ -1,0 +1,23 @@
+name: Joes Studio browser end-to-end tests
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - feat/institution-team-workspace-e2e
+permissions:
+  contents: read
+jobs:
+  browser-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install browser test runtime
+        run: npm install --no-save playwright@1.57.0
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser end-to-end test
+        run: node --test tests/e2e/browser-e2e.spec.js
