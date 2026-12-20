@@ -11,14 +11,23 @@ module.exports=async function(req,res){
    const p=L.planInfo(String(b.plan||""));if(!p)return L.json(res,400,{error:"Choose a valid plan."});
    const reference=String(b.payment_reference||"").trim().slice(0,120);if(!reference)return L.json(res,400,{error:"Enter the mobile-money transaction/reference ID after sending payment."});
    const pending=await L.db("payment_requests?user_id=eq."+encodeURIComponent(user.id)+"&status=eq.pending&select=id");if(Array.isArray(pending)&&pending.length)return L.json(res,409,{error:"You already have a payment request awaiting admin approval."});
-   const rows=await L.db("payment_requests",{method:"POST",body:{user_id:user.id,email:user.email,phone:user.user_metadata?.phone||null,plan:p.plan,amount_ugx:p.amount_ugx,payment_reference:reference,status:"pending"}});
+   let rows;
+   try{rows=await L.db("payment_requests",{method:"POST",body:{user_id:user.id,email:user.email,phone:user.user_metadata?.phone||null,plan:p.plan,amount_ugx:p.amount_ugx,payment_reference:reference,status:"pending"}});}
+   catch(error){if(error.status===409)return L.json(res,409,{error:"That Mobile Money transaction reference has already been submitted. Check the reference and contact support if this is a genuine new payment."});throw error;}
    return L.json(res,200,{request:rows?.[0]||null,message:"Payment request submitted. Your plan remains locked until the administrator approves it."});
   }
   if(action==="consume_batch"){
    const s=await L.subscriptionFor(user.id),ent=L.entitlementFor(s,isAdmin);
-   const result=await L.db("rpc/consume_batch_action_v2",{method:"POST",body:{p_user_id:user.id,p_included_limit:ent.included_batch_actions,p_bypass_limit:!!isAdmin}});
+   const result=await L.db("rpc/reserve_batch_action_v3",{method:"POST",body:{p_user_id:user.id,p_included_limit:ent.included_batch_actions,p_bypass_limit:!!isAdmin}});
    if(result?.allowed===false)return L.json(res,402,{error:"Your included monthly batch allowance is used. Purchase an optional credit pack or upgrade your plan."});
-   return L.json(res,200,{ok:true,usage:result});
+   return L.json(res,200,{ok:true,reservation_id:result.reservation_id,usage:result});
+  }
+  if(action==="complete_batch"||action==="release_batch"){
+   const reservationId=String(b.reservation_id||"").trim();
+   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(reservationId))return L.json(res,400,{error:"Invalid batch reservation."});
+   const rpc=action==="complete_batch"?"complete_batch_action_v3":"release_batch_action_v3";
+   const result=await L.db("rpc/"+rpc,{method:"POST",body:{p_user_id:user.id,p_reservation_id:reservationId}});
+   return L.json(res,200,{ok:true,result});
   }
   if(action==="request_credits"){
    const reference=String(b.payment_reference||"").trim().slice(0,120);
@@ -109,7 +118,7 @@ module.exports=async function(req,res){
    const rows=await L.db("payment_requests?select=*&order=requested_at.desc&limit=200"),ids=[...new Set((rows||[]).map(r=>r.user_id).filter(Boolean))];
    const profiles=ids.length?await L.db("profiles?select=id,email,phone&id=in.("+ids.map(encodeURIComponent).join(",")+")"):[];
    const byId=Object.fromEntries((profiles||[]).map(p=>[p.id,p]));
-   return L.json(res,200,{requests:(rows||[]).map(r=>({...r,profile:byId[r.user_id]||null})),pricing:{pro:29000,business:79000,institution:750000}});
+   return L.json(res,200,{requests:(rows||[]).map(r=>({...r,profile:byId[r.user_id]||null})),pricing:{pro:29000,business:79000,institution:300000}});
   }
   if(action==="admin_users"){
    if(!isAdmin)return L.json(res,403,{error:"Administrator access required."});
@@ -188,18 +197,16 @@ module.exports=async function(req,res){
   }
   if(action==="admin_review"){
    if(!isAdmin)return L.json(res,403,{error:"Administrator access required."});
-   const id=String(b.request_id||""),decision=String(b.decision||""),note=String(b.note||"").slice(0,500);
+   const id=String(b.request_id||"").trim(),decision=String(b.decision||""),note=String(b.note||"").slice(0,500);
    if(!id||!["approve","reject"].includes(decision))return L.json(res,400,{error:"Invalid review request."});
-   const rows=await L.db("payment_requests?id=eq."+encodeURIComponent(id)+"&select=*"),p=Array.isArray(rows)?rows[0]:null;
+   const rows=await L.db("payment_requests?id=eq."+encodeURIComponent(id)+"&select=id,plan,amount_ugx,status");
+   const p=Array.isArray(rows)?rows[0]:null;
    if(!p||p.status!=="pending")return L.json(res,409,{error:"This request is missing or has already been reviewed."});
-   const now=new Date(),status=decision==="approve"?"approved":"rejected";
-   if(decision==="approve"){
-    const plan=L.planInfo(p.plan),days=plan?.duration_days;if(!days||!p.amount_ugx)return L.json(res,400,{error:"The requested plan is not configured."});
-    const current=await L.subscriptionFor(p.user_id),base=current.status==="active"&&current.plan!=="free"&&current.expires_at&&new Date(current.expires_at)>now?new Date(current.expires_at):now;
-    await L.db("subscriptions?on_conflict=user_id",{method:"POST",prefer:"resolution=merge-duplicates,return=representation",body:{user_id:p.user_id,plan:p.plan,status:"active",starts_at:now.toISOString(),expires_at:new Date(base.getTime()+(hours?hours*3600000:days*86400000)).toISOString(),custom_templates_enabled:true,custom_watermark_enabled:true,updated_at:now.toISOString()}});
-   }
-   await L.db("payment_requests?id=eq."+encodeURIComponent(id),{method:"PATCH",body:{status,reviewed_at:now.toISOString(),reviewed_by:user.id,admin_note:note}});
-   return L.json(res,200,{ok:true,status});
+   const plan=L.planInfo(p.plan);
+   if(decision==="approve"&&(!plan||Number(p.amount_ugx)!==Number(plan.amount_ugp??plan.amount_ugp??plan.amount_ugx)))return L.json(res,409,{error:"The payment amount does not match the current configured plan price. Verify the payment and contact support before approving."});
+   const duration=plan?.duration_days||0;
+   const result=await L.db("rpc/review_payment_request_v2",{method:"POST",body:{p_request_id:id,p_admin_id:user.id,p_decision:decision,p_note:note,p_expected_amount:plan?.amount_ugx||0,p_duration_days:duration}});
+   return L.json(res,200,{ok:true,status:result?.status|| (decision==="approve"?"approved":"rejected"),expires_at:result?.expires_at||null,message:decision==="approve"?"Payment approved and subscription activated.":"Payment request rejected."});
   }
   return L.json(res,400,{error:"Unknown billing action."});
  }catch(error){return L.errorResponse(res,error);}
