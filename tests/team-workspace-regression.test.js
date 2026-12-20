@@ -71,7 +71,7 @@ test("Mobile Money payments remain pending until manual administrator review",()
 });
 
 test("modified application and browser test JavaScript parses cleanly",()=>{
- for(const file of ["api/_lib.js","api/auth.js","api/billing.js","api/team.js","static/monetization.js","static/student-batch.js","tests/e2e/server.js","tests/e2e/browser-e2e.spec.js"]){
-  assert.doesNotThrow(()=>new vm.Script(fs.readFileSync(path.join(__dirname,"..",file),"utf8"),{filename:file}),file+" syntax");
+ for(const file of ["api/_lib.js","api/auth.js","api/billing.js","api/team.js","static/monetization.js","static/student-batch.js","static/student-photo-enhancer.js","tests/e2e/server.js","tests/e2e/browser-e2e.spec.js"]){
+  try{new vm.Script(fs.readFileSync(path.join(__dirname,"..",file),"utf8"),{filename:file});}catch(error){assert.fail(file+" syntax: "+error.stack);}
  }
 });
