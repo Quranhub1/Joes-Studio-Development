@@ -402,28 +402,6 @@
     "downloadedFile": "./templates/web-certificates/application-certificate-green-svg.svg"
   },
   {
-    "id": "commons-certificate-usage-of-digital-certificate-ru-svg",
-    "name": "Usage-of-Digital-Certificate-ru",
-    "desc": "использование цифровых подписей",
-    "category": "Certificates",
-    "type": "svg-template",
-    "thumbnail": "./templates/web-certificates/usage-of-digital-certificate-ru-svg.svg",
-    "url": "./templates/web-certificates/usage-of-digital-certificate-ru-svg.svg",
-    "tags": [
-      "certificate",
-      "original download",
-      "editable vector",
-      "CC BY-SA 3.0"
-    ],
-    "style": "Original downloaded SVG artwork",
-    "sourceName": "Wikimedia Commons",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Usage-of-Digital-Certificate-ru.svg",
-    "creator": "Eus Kevin",
-    "license": "CC BY-SA 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-    "downloadedFile": "./templates/web-certificates/usage-of-digital-certificate-ru-svg.svg"
-  },
-  {
     "id": "commons-certificate-tamil-wiki-internship-certificate-model-3-svg",
     "name": "Tamil Wiki Internship Certificate Model - 3",
     "desc": "Tamil Wiki Internship Certificate model",
@@ -600,28 +578,6 @@
     "downloadedFile": "./templates/web-certificates/wlm-ua-2016-diploma-uk-svg.svg"
   },
   {
-    "id": "commons-certificate-renesse-wapen-diploma-svg",
-    "name": "Renesse wapen (diploma)",
-    "desc": "Coats of Renesse in the Netherlands",
-    "category": "Certificates",
-    "type": "svg-template",
-    "thumbnail": "./templates/web-certificates/renesse-wapen-diploma-svg.svg",
-    "url": "./templates/web-certificates/renesse-wapen-diploma-svg.svg",
-    "tags": [
-      "certificate",
-      "original download",
-      "editable vector",
-      "Public domain"
-    ],
-    "style": "Original downloaded SVG artwork",
-    "sourceName": "Wikimedia Commons",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Renesse_wapen_(diploma).svg",
-    "creator": "unknown, SVG = Own work",
-    "license": "Public domain",
-    "licenseUrl": "",
-    "downloadedFile": "./templates/web-certificates/renesse-wapen-diploma-svg.svg"
-  },
-  {
     "id": "commons-certificate-wlm-ua-2023-diploma-01-svg",
     "name": "WLM UA 2023 Diploma 01",
     "desc": "Диплом учасника Вікі любить пам'ятки в Україні 2023",
@@ -688,28 +644,6 @@
     "downloadedFile": "./templates/web-certificates/wm-cl-wlm-cl-2013-diploma-svg.svg"
   },
   {
-    "id": "commons-certificate-xca-svg",
-    "name": "Xca",
-    "desc": "Design for X Certificate & Key Management",
-    "category": "Certificates",
-    "type": "svg-template",
-    "thumbnail": "./templates/web-certificates/xca-svg.svg",
-    "url": "./templates/web-certificates/xca-svg.svg",
-    "tags": [
-      "certificate",
-      "original download",
-      "editable vector",
-      "CC BY-SA 4.0"
-    ],
-    "style": "Original downloaded SVG artwork",
-    "sourceName": "Wikimedia Commons",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Xca.svg",
-    "creator": "Mindrables",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "downloadedFile": "./templates/web-certificates/xca-svg.svg"
-  },
-  {
     "id": "commons-certificate-wiki-conference-kerala-2024-certificate-of-participation-svg",
     "name": "Wiki Conference Kerala 2024 Certificate of participation",
     "desc": "Wiki Conference Kerala 2024 Certificate of participation",
@@ -730,72 +664,6 @@
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "downloadedFile": "./templates/web-certificates/wiki-conference-kerala-2024-certificate-of-participation-svg.svg"
-  },
-  {
-    "id": "commons-certificate-indian-emergency-certificate-svg",
-    "name": "Indian Emergency Certificate",
-    "desc": "SVG of Indian Emergency Certificate (2021)",
-    "category": "Certificates",
-    "type": "svg-template",
-    "thumbnail": "./templates/web-certificates/indian-emergency-certificate-svg.svg",
-    "url": "./templates/web-certificates/indian-emergency-certificate-svg.svg",
-    "tags": [
-      "certificate",
-      "original download",
-      "editable vector",
-      "CC BY-SA 4.0"
-    ],
-    "style": "Original downloaded SVG artwork",
-    "sourceName": "Wikimedia Commons",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Indian_Emergency_Certificate.svg",
-    "creator": "Saurmandal",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "downloadedFile": "./templates/web-certificates/indian-emergency-certificate-svg.svg"
-  },
-  {
-    "id": "commons-certificate-os-adm-fig-09-the-creative-commons-licence-spectrum-svg",
-    "name": "OS-ADM Fig 09 - The Creative Commons licence spectrum",
-    "desc": "The Creative Commons licence spectrum, from \"Open Science for Arts, Design and Music\", SUPSI, 2024, DOI 10.5281/zenodo.13896781. \nDerived from: visual by Shaddim, Wikimedia Commons; 3.3 Licence types, Creative Commons Certificate for Educators, Academic Librarians, and Open Culture. CC BY 4.0. CC buttons are trademarked by Creative Commons",
-    "category": "Certificates",
-    "type": "svg-template",
-    "thumbnail": "./templates/web-certificates/os-adm-fig-09-the-creative-commons-licence-spectrum-svg.svg",
-    "url": "./templates/web-certificates/os-adm-fig-09-the-creative-commons-licence-spectrum-svg.svg",
-    "tags": [
-      "certificate",
-      "original download",
-      "editable vector",
-      "CC0"
-    ],
-    "style": "Original downloaded SVG artwork",
-    "sourceName": "Wikimedia Commons",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:OS-ADM_Fig_09_-_The_Creative_Commons_licence_spectrum.svg",
-    "creator": "Chiara Somajni, Erzsébet Tóth-Czifra, Chiara Barbieri, Suzanna Marazza and Iolanda Pensa. Graphic design Giovanni Profeta and Sara Prada.",
-    "license": "CC0",
-    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-    "downloadedFile": "./templates/web-certificates/os-adm-fig-09-the-creative-commons-licence-spectrum-svg.svg"
-  },
-  {
-    "id": "commons-certificate-gliding-750-km-badge-svg",
-    "name": "Gliding-750 km Badge",
-    "desc": "The first badge in the long-distance diploma series, designed for 750 km and beyond.",
-    "category": "Certificates",
-    "type": "svg-template",
-    "thumbnail": "./templates/web-certificates/gliding-750-km-badge-svg.svg",
-    "url": "./templates/web-certificates/gliding-750-km-badge-svg.svg",
-    "tags": [
-      "certificate",
-      "original download",
-      "editable vector",
-      "CC BY 4.0"
-    ],
-    "style": "Original downloaded SVG artwork",
-    "sourceName": "Wikimedia Commons",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Gliding-750_km_Badge.svg",
-    "creator": "Gezafodor",
-    "license": "CC BY 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
-    "downloadedFile": "./templates/web-certificates/gliding-750-km-badge-svg.svg"
   },
   {
     "id": "commons-certificate-wlm-ua-2023-diploma-svg",
