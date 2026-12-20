@@ -858,8 +858,7 @@
       // Preserve the supplied template as the source of truth while removing
       // only the generic detail-value underline that was causing unwanted
       // horizontal rules in generated cards.
-      styles += "\n.detail-value { border-bottom: none !important; }\n"; }
-";
+      styles += "\n.detail-value { border-bottom: none !important; }\n";
 
       const cardRoot = this.findHtmlCardRoot(doc);
       if (!cardRoot || !cardRoot.innerHTML.trim()) throw new Error("The HTML template is empty.");
@@ -968,8 +967,7 @@
       const attrH = root.getAttribute("data-card-height-mm") || root.querySelector("[data-card-height-mm]")?.getAttribute("data-card-height-mm");
       if (Number(attrW) > 0 && Number(attrH) > 0) return { w: Number(attrW), h: Number(attrH) };
 
-      const css = Array.from(doc.querySelectorAll("style")).map(s => s.textContent || "").join("
-");
+      const css = Array.from(doc.querySelectorAll("style")).map(s => s.textContent || "").join("\n");
       const classMatch = css.match(/(?:\.exam-card|\.student-card|\.card|\#student-card|\#card)[^{]*\{([^}]*)\}/i);
       const block = classMatch ? classMatch[1] : css;
       const w = this.parseCssLength((block.match(/\bwidth\s*:\s*([^;]+)/i) || [])[1]);
