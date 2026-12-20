@@ -17,6 +17,11 @@ create table if not exists public.card_pdf_download_reservations (
   created_at timestamptz not null default now()
 );
 
+alter table public.card_pdf_monthly_usage enable row level security;
+alter table public.card_pdf_download_reservations enable row level security;
+grant select, insert, update, delete on public.card_pdf_monthly_usage to service_role;
+grant select, insert, update, delete on public.card_pdf_download_reservations to service_role;
+
 create index if not exists card_pdf_download_reservations_actor_idx
   on public.card_pdf_download_reservations(actor_id);
 
@@ -26,7 +31,7 @@ create or replace function public.reserve_card_pdf_download(
   p_monthly_limit integer default 2,
   p_bypass_limit boolean default false
 ) returns jsonb
-language plpgsql security definer set search_path=public
+language plpgsql security invoker set search_path=public
 as $$
 declare
   v_month date := date_trunc('month', now() at time zone 'utc')::date;
