@@ -10,6 +10,8 @@
       templateMode: "",
       existingTemplates: [],
       existingTemplatesLoaded: false,
+      existingLogos: [],
+      existingLogosLoaded: false,
       htmlText: "",
       htmlRoot: null,
       htmlStyles: "",
@@ -598,12 +600,79 @@
     open() {
       document.getElementById("studentBatchModal")?.classList.remove("hidden");
       this.loadExistingTemplateOptions();
+      this.loadExistingLogoOptions();
       this.refresh();
     },
 
     close() {
       document.getElementById("studentBatchModal")?.classList.add("hidden");
       this.cleanupPreview();
+    },
+
+    async loadExistingLogoOptions() {
+      const select = document.getElementById("studentBatchExistingLogo");
+      const button = document.getElementById("studentBatchLoadExistingLogo");
+      if (!select) return;
+      if (!this.state.existingLogosLoaded) {
+        select.innerHTML = '<option value="">Loading existing logos…</option>';
+        try {
+          const response = await fetch("./templates/templates.json", { cache: "no-cache" });
+          if (!response.ok) throw new Error("Logo library HTTP " + response.status);
+          const catalog = await response.json();
+          this.state.existingLogos = (Array.isArray(catalog) ? catalog : []).filter(item =>
+            item && item.type === "logo-asset" && (item.src || item.thumbnail)
+          );
+          this.state.existingLogosLoaded = true;
+        } catch (error) {
+          console.error("Could not load existing logos", error);
+          select.innerHTML = '<option value="">Logo library unavailable — upload a logo instead</option>';
+          if (button) button.disabled = true;
+          return;
+        }
+      }
+      select.innerHTML = '<option value="">Choose an existing logo…</option>';
+      this.state.existingLogos.forEach((item, index) => {
+        const option = document.createElement("option");
+        option.value = String(index);
+        option.textContent = item.name || "Institution logo";
+        select.appendChild(option);
+      });
+      if (!this.state.existingLogos.length) {
+        select.innerHTML = '<option value="">No repository logos are listed</option>';
+      }
+      if (button) button.disabled = !select.value;
+    },
+
+    async loadExistingLogo() {
+      const select = document.getElementById("studentBatchExistingLogo");
+      const button = document.getElementById("studentBatchLoadExistingLogo");
+      const item = this.state.existingLogos[Number(select?.value)];
+      if (!item) return;
+      if (button) { button.disabled = true; button.innerHTML = '<i class="ph ph-spinner animate-spin mr-1"></i> Loading…'; }
+      try {
+        const source = item.src || item.thumbnail;
+        const url = new URL(source, window.location.href);
+        if (!/^https?:$/.test(url.protocol)) throw new Error("Unsupported logo image URL.");
+        const response = await fetch(url.href, { mode: "cors", cache: "no-cache" });
+        if (!response.ok) throw new Error("Logo image HTTP " + response.status);
+        const blob = await response.blob();
+        if (!/^image\/(?:png|jpeg|webp|svg\+xml)$/i.test(blob.type || "") && !/\.(?:png|jpe?g|webp|svg)$/i.test(url.pathname)) {
+          throw new Error("The selected asset is not a supported logo image.");
+        }
+        if (blob.size > 12 * 1024 * 1024) throw new Error("Logo image exceeds the 12 MB limit.");
+        const ext = (url.pathname.match(/\.(png|jpe?g|webp|svg)$/i) || [,"png"])[1].replace("jpeg","jpg");
+        const file = new File([blob], (item.id || "institution-logo") + "." + ext, { type: blob.type || ("image/" + ext) });
+        await this.loadBadge(file);
+        if (this.state.badgeDataUrl) this.notify("Selected logo: " + (item.name || file.name));
+      } catch (error) {
+        console.error("Existing logo load failed", error);
+        this.notify("Could not load selected logo. The source may block cross-origin access; upload the logo file instead. " + error.message, "error");
+      } finally {
+        if (button) {
+          button.innerHTML = '<i class="ph ph-image mr-1"></i> Use Selected Logo';
+          button.disabled = !select?.value;
+        }
+      }
     },
 
     async loadExistingTemplateOptions() {
@@ -2666,6 +2735,11 @@
       event.preventDefault();
       Batch.print();
     });
+    document.getElementById("studentBatchExistingLogo")?.addEventListener("change", e => {
+      const button = document.getElementById("studentBatchLoadExistingLogo");
+      if (button) button.disabled = !e.target.value;
+    });
+    document.getElementById("studentBatchLoadExistingLogo")?.addEventListener("click", () => Batch.loadExistingLogo());
     document.getElementById("studentBatchExistingTemplate")?.addEventListener("change", e => {
       const button = document.getElementById("studentBatchLoadExistingTemplate");
       if (button) button.disabled = !e.target.value;
