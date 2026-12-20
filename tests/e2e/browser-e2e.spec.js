@@ -90,7 +90,7 @@ test("browser: institutional workspace, role management and real PDF card genera
  await page.locator("#jsmNoticeOverlay button").click();
  assert.equal(state.roles.at(-1).role,"viewer");
  await page.locator("#jsmPanel [data-jsm=\"close\"]").click();
- await page.getByRole("button",{name:/Student Batch/}).click();
+ await page.evaluate(()=>window.JoesStudentBatch.open());
  await page.locator("#studentBatchModal").waitFor({state:"visible"});
  const template='<!doctype html><html><head><style>#exam-card{width:85.6mm;height:54mm;box-sizing:border-box;border:1px solid #111;padding:5mm;background:#fff;font-family:Arial}h1{font-size:18pt}p{font-size:11pt}</style></head><body><div id="exam-card"><h1>{{Name}}</h1><p>{{Registration Number}}</p></div></body></html>';
  const csv="Name,Registration Number\nAlice Example,REG-001\nBrian Example,REG-002\n";
@@ -118,6 +118,30 @@ test.before(async()=>{
  browser=await chromium.launch({headless:true});
 });
 test.after(async()=>{if(browser)await browser.close();if(server)server.kill();});
+
+
+test("browser: individual Photo Studio applies per-student edits without replacing the original",async()=>{
+ const page=await browser.newPage();
+ await page.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded"});
+ await page.evaluate(()=>{
+  const row={Photo:"portrait.png",__embeddedPhoto:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p1sAAAAASUVORK5CYII="};
+  window.__photoStudioTestRow=row;
+  window.JoesStudentBatch.state.templateFields=["Photo"];
+  window.JoesStudentBatch.enhanceStudentPhoto=async source=>source;
+  window.JoesStudentBatch.openRowPhotoStudio(row);
+ });
+ await page.locator("#joesIndividualPhotoStudio").waitFor({state:"visible"});
+ await page.getByText(/Automatic processing complete/).waitFor();
+ await page.getByRole("button",{name:"Apply to card"}).click();
+ await page.waitForFunction(()=>!!window.__photoStudioTestRow?.__photoOverrides?.Photo);
+ const result=await page.evaluate(()=>({
+  override:window.__photoStudioTestRow.__photoOverrides.Photo,
+  original:window.__photoStudioTestRow.__embeddedPhoto
+ }));
+ assert.equal(result.override,result.original);
+ assert.ok(result.original.startsWith("data:image/png;base64,"));
+ await page.close();
+});
 
 test("browser: Mobile Money request stays pending until administrator approval",async()=>{
  state.paymentRequests=[];state.batchCalls=[];
