@@ -180,6 +180,8 @@
             auto: settings.enabled,
             strength: settings.strength,
             whiteBackground: settings.whiteBackground,
+            backgroundMode: settings.backgroundMode || "soft",
+            edgeSoftness: settings.edgeSoftness || 1,
             manual: settings.manual,
             maxSide,
             jpegQuality: isPreview ? 0.76 : 0.9,
@@ -211,7 +213,9 @@
     setPhotoEnhancement(options={}) {
       if("enabled" in options)this.state.photoEnhancement.enabled=!!options.enabled;
       if("whiteBackground" in options)this.state.photoEnhancement.whiteBackground=!!options.whiteBackground;
-      if("aiUpscale" in options)this.state.photoEnhancement.aiUpscale=!!options.aiUpscale;\n      if("backgroundMode" in options && ["pure","soft","warm"].includes(options.backgroundMode))this.state.photoEnhancement.backgroundMode=options.backgroundMode;\n      if("edgeSoftness" in options)this.state.photoEnhancement.edgeSoftness=Math.max(.35,Math.min(1.6,Number(options.edgeSoftness)||1));
+      if("aiUpscale" in options)this.state.photoEnhancement.aiUpscale=!!options.aiUpscale;
+      if("backgroundMode" in options && ["pure","soft","warm"].includes(options.backgroundMode))this.state.photoEnhancement.backgroundMode=options.backgroundMode;
+      if("edgeSoftness" in options)this.state.photoEnhancement.edgeSoftness=Math.max(.35,Math.min(1.6,Number(options.edgeSoftness)||1));
       if(options.strength)this.state.photoEnhancement.strength=String(options.strength);
       this.clearPhotoCache(); this.syncPhotoEnhancementControls(); this.syncPhotoManualControls(); this.refresh();
     },
@@ -846,12 +850,15 @@
 
       let styles = Array.from(doc.querySelectorAll("style"))
         .map(s => s.textContent || "")
-        .join("\n");
+        .join("
+");
 
       // Preserve the supplied template as the source of truth while removing
       // only the generic detail-value underline that was causing unwanted
       // horizontal rules in generated cards.
-      styles += "\n.detail-value { border-bottom: none !important; }\n";
+      styles += "
+.detail-value { border-bottom: none !important; }
+";
 
       const cardRoot = this.findHtmlCardRoot(doc);
       if (!cardRoot || !cardRoot.innerHTML.trim()) throw new Error("The HTML template is empty.");
@@ -960,7 +967,8 @@
       const attrH = root.getAttribute("data-card-height-mm") || root.querySelector("[data-card-height-mm]")?.getAttribute("data-card-height-mm");
       if (Number(attrW) > 0 && Number(attrH) > 0) return { w: Number(attrW), h: Number(attrH) };
 
-      const css = Array.from(doc.querySelectorAll("style")).map(s => s.textContent || "").join("\n");
+      const css = Array.from(doc.querySelectorAll("style")).map(s => s.textContent || "").join("
+");
       const classMatch = css.match(/(?:\.exam-card|\.student-card|\.card|\#student-card|\#card)[^{]*\{([^}]*)\}/i);
       const block = classMatch ? classMatch[1] : css;
       const w = this.parseCssLength((block.match(/\bwidth\s*:\s*([^;]+)/i) || [])[1]);
@@ -2494,7 +2502,8 @@
           ".student-batch-print-stage{position:absolute;left:0;top:0;transform-origin:top left;overflow:hidden;}",
           "@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}",
           this.state.htmlStyles || ""
-        ].join("\n");
+        ].join("
+");
         printDoc.head.appendChild(style);
 
         const waitForImages = async root => {
