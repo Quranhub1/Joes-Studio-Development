@@ -26,7 +26,7 @@
     <script src="./static/jszip.min.js?v=20261022"></script>
     <script src="./static/idb-keyval.umd.js"></script>
     <script src="./static/bwip-js.min.js"></script>
-    <script src="static/student-ai-upscaler.js?v=20261023-realesr1"></script><script src="static/student-photo-enhancer.js?v=20261024-whitebgfix2"></script><script src="static/joes-image-io.js?v=20261221-imageio2"></script><script src="static/joes-image-editor.js?v=20261221-editor3"></script><script src="./static/student-batch.js?v=20261221-imageio2"></script><script src="./static/monetization-config.js?v=20261023-api-base1"></script><script src="./static/monetization.js?v=20261221-shared-library3"></script>
+    <script src="static/student-ai-upscaler.js?v=20261023-realesr1"></script><script src="static/student-photo-enhancer.js?v=20261024-whitebgfix2"></script><script src="static/joes-image-io.js?v=20261221-imageio2"></script><script src="static/joes-image-editor.js?v=20261221-ai-portrait1"></script><script src="./static/student-batch.js?v=20261221-imageio2"></script><script src="./static/monetization-config.js?v=20261023-api-base1"></script><script src="./static/monetization.js?v=20261221-shared-library3"></script>
     <link rel="preload" href="./static/SourceHanSerifCN-Bold.ttf" as="font" type="font/ttf" crossorigin />
     <style>
       /* Hide base scrollbar */
@@ -2291,6 +2291,15 @@
                   <div class="flex items-center justify-between">
                     <label class="text-xs font-bold text-slate-700 flex items-center gap-1"><i class="ph ph-sliders-horizontal text-red-600"></i> Image Editor</label>
                     <button onclick="JoesImageEditor.reset()" class="text-[10px] px-2 py-1 rounded border border-gray-300 hover:bg-gray-100">Reset edits</button>
+                  </div>
+                  <div class="rounded-lg border border-red-100 bg-red-50/60 p-2 space-y-2">
+                    <div class="text-[11px] font-bold text-slate-700">AI portrait tools</div>
+                    <div class="grid grid-cols-1 gap-2">
+                      <button id="imageEditor_whiteBackground" onclick="JoesImageEditor.processPortrait('whiteBackground')" class="py-2 rounded border border-red-200 bg-white text-xs font-semibold hover:bg-red-50">Remove background · White</button>
+                      <button id="imageEditor_enhance" onclick="JoesImageEditor.processPortrait('enhance')" class="py-2 rounded border bg-white text-xs font-semibold hover:bg-gray-50">Enhance portrait</button>
+                      <button id="imageEditor_upscale" onclick="JoesImageEditor.processPortrait('upscale')" class="py-2 rounded border bg-white text-xs font-semibold hover:bg-gray-50">AI upscale ×4</button>
+                    </div>
+                    <p class="text-[10px] leading-relaxed text-gray-500">Portrait processing runs in your browser. White-background mode replaces the scene with white; inspect hair edges before printing. AI upscaling may take longer on older devices.</p>
                   </div>
                   <div class="text-[11px] font-semibold text-slate-600">Crop proportions</div>
                   <div class="grid grid-cols-3 gap-2">
