@@ -83,3 +83,15 @@ test("template gallery catalogue has unique IDs and complete display metadata", 
     assert.ok(entry.id && entry.name && entry.type, "every gallery entry needs an ID, name and type");
   }
 });
+
+
+test("portrait AI upscaling reports real success or an explicit fallback reason", () => {
+  const enhancer = read("static/student-photo-enhancer.js");
+  const editor = read("static/joes-image-editor.js");
+  const html = read("index.html");
+  assert.match(enhancer, /upscaleReport = \{ requested: opt\.aiUpscale === true, applied: false, reason: null \}/);
+  assert.match(enhancer, /this\.lastReport\.upscale = upscaleReport/);
+  assert.match(enhancer, /The AI upscaler is not available; standard enhancement was kept/);
+  assert.match(editor, /AI 4× recovery was skipped/);
+  assert.match(html, /AI 4× recovery was skipped/);
+});

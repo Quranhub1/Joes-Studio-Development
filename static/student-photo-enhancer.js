@@ -180,11 +180,24 @@
         ? clamp(Number(opt.jpegQuality), 0.5, 0.95)
         : (max <= 1000 ? 0.78 : 0.9);
       const processedUrl = c.toDataURL(transparentOutput ? "image/png" : "image/jpeg", jpegQuality);
-      this.lastReport=this.qualityReport(out,w,h,mask,opt.whiteBackground===true,faceMask);
-      if (opt.aiUpscale === true && !transparentOutput && window.JoesStudentAIUpscaler?.process) {
-        const restored = await window.JoesStudentAIUpscaler.process(processedUrl);
-        if (restored && restored.skipped !== true && restored.image) return restored.image;
+      const upscaleReport = { requested: opt.aiUpscale === true, applied: false, reason: null };
+      if (upscaleReport.requested) {
+        if (transparentOutput) {
+          upscaleReport.reason = "AI upscaling is skipped for transparent output to preserve alpha.";
+        } else if (typeof window.JoesStudentAIUpscaler?.process === "function") {
+          const restored = await window.JoesStudentAIUpscaler.process(processedUrl);
+          if (restored && restored.skipped !== true && restored.image) {
+            processedUrl = restored.image;
+            upscaleReport.applied = true;
+          } else {
+            upscaleReport.reason = restored?.reason || restored?.error || "The AI model could not complete; standard enhancement was kept.";
+          }
+        } else {
+          upscaleReport.reason = "The AI upscaler is not available; standard enhancement was kept.";
+        }
       }
+      this.lastReport=this.qualityReport(out,w,h,mask,opt.whiteBackground===true,faceMask);
+      this.lastReport.upscale = upscaleReport;
       return processedUrl;
     },
     qualityReport(pixels,w,h,mask,whiteBackground,faceMask){

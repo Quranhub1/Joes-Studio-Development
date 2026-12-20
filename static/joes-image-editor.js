@@ -161,7 +161,12 @@
         });
         img.setCoords();
         refresh(img);
-        window.Utils?.toast?.(mode === "whiteBackground" ? "White-background portrait applied to the selected image." : mode === "upscale" ? "AI-enhanced portrait applied to the selected image." : "Portrait enhancement applied to the selected image.", "success");
+        const upscale = enhancer.lastReport?.upscale;
+        if (mode === "upscale" && upscale?.requested && !upscale.applied) {
+          window.Utils?.toast?.("Standard portrait enhancement applied. AI 4× recovery was skipped: " + (upscale.reason || "model unavailable"), "info");
+        } else {
+          window.Utils?.toast?.(mode === "whiteBackground" ? "White-background portrait applied to the selected image." : mode === "upscale" ? "AI 4× portrait recovery applied to the selected image." : "Portrait enhancement applied to the selected image.", "success");
+        }
       } catch (error) {
         console.error("Joes Studio portrait processing failed:", error);
         window.Utils?.toast?.(error.message || "Portrait processing failed.", "error");

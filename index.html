@@ -6242,7 +6242,10 @@
                 if(!fullResolution){previewOutput=output;preview.src=output;}
                 const q=window.JoesStudentPhotoEnhancer.lastReport;
                 if(q)report.textContent="Background "+Math.round(q.backgroundCoverage*100)+"% · edge quality "+Math.round(q.edgeWhiteRatio*100)+"% · "+(q.faceDetected?"Face detected":"Face not detected")+(q.warnings.length?" · "+q.warnings.join(" · "):"");
-                status.textContent=fullResolution?"Print-quality photo ready.":"Automatic enhancement complete. Review the portrait before adding it to the canvas.";
+                const upscaleReport=q?.upscale;
+                status.textContent=fullResolution
+                  ? (upscale.checked ? (upscaleReport?.applied ? "Print-quality photo ready. AI 4× detail recovery completed." : "Print-quality photo ready with standard enhancement. AI 4× recovery was skipped: "+(upscaleReport?.reason||"model unavailable")) : "Print-quality photo ready.")
+                  : "Automatic enhancement complete. Review the portrait before adding it to the canvas.";
                 if(!fullResolution){add.disabled=false;download.disabled=false;}
                 return output;
               }catch(error){status.textContent="Photo processing failed. The original image is unchanged.";console.warn("AI Photo Studio",error);return "";}
