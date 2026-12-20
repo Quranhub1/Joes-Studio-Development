@@ -10290,6 +10290,21 @@
               };
               preview.appendChild(image);
 
+              // Joes Studio ownership mark is gallery chrome, not part of the selected design.
+              const studioMark = document.createElement("div");
+              studioMark.className = "absolute top-2 right-2 z-10 rounded-md bg-white/95 border border-slate-200 shadow-sm px-1.5 py-1 flex items-center gap-1.5";
+              studioMark.setAttribute("aria-label", "Official Joes Studio template");
+              const studioLogo = document.createElement("img");
+              studioLogo.src = "./static/joes-studio-logo.svg";
+              studioLogo.alt = "Joes Studio";
+              studioLogo.loading = "lazy";
+              studioLogo.className = "h-7 w-auto max-w-[22px] object-contain";
+              const studioName = document.createElement("span");
+              studioName.className = "text-[9px] font-extrabold tracking-wide text-slate-800";
+              studioName.textContent = "JOES STUDIO";
+              studioMark.append(studioLogo, studioName);
+              preview.appendChild(studioMark);
+
               const type = document.createElement("span");
               type.className = "absolute bottom-2 left-2 rounded-full px-2 py-0.5 bg-white/95 text-slate-600 text-[9px] font-bold uppercase tracking-wide border border-slate-200 shadow-sm";
               type.textContent = item.type === "logo-asset" ? "Official logo asset" :
