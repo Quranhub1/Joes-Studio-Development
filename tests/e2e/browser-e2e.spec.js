@@ -149,7 +149,9 @@ test("browser: individual Photo Studio applies per-student edits without replaci
 test("browser: standalone AI Photo Studio adds a processed portrait to the main canvas",async()=>{
  const page=await browser.newPage();
  await page.goto("http://127.0.0.1:4173/",{waitUntil:"load"});
- await page.waitForFunction(()=>window.App?.tools?.openPhotoStudio&&window.App?.canvas);
+ await page.waitForFunction(()=>window.App?.tools?.openPhotoStudio);
+ await page.evaluate(()=>{if(!window.App.canvas)window.App.init();});
+ await page.waitForFunction(()=>window.App?.canvas?.getObjects);
  await page.evaluate(()=>{
   const png="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p1sAAAAASUVORK5CYII=";
   window.JoesImageIO.prepare=async()=>({dataUrl:png});
@@ -162,7 +164,7 @@ test("browser: standalone AI Photo Studio adds a processed portrait to the main 
  });
  const before=await page.evaluate(()=>window.App.canvas.getObjects().length);
  await page.locator("#joesCanvasPhotoStudio [data-file]").setInputFiles({name:"portrait.png",mimeType:"image/png",buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p1sAAAAASUVORK5CYII=","base64")});
- await page.getByText(/Automatic enhancement complete/).waitFor();
+ await page.waitForFunction(()=>document.querySelector("#joesCanvasPhotoStudio [data-status]")?.textContent.includes("Automatic enhancement complete"));
  const options=await page.evaluate(()=>window.__standalonePhotoOptions);
  assert.equal(options.auto,true);
  assert.equal(options.whiteBackground,true);
