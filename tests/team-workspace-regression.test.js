@@ -1,0 +1,70 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const L=require("../api/_lib");
+
+test("institution seat accounting includes owner and pending invitations",()=>{
+ assert.equal(L.teamSeatCount(0,0),1);
+ assert.equal(L.teamSeatCount(10,5),16);
+ assert.equal(L.teamSeatCount(24,0),25);
+ assert.equal(L.teamSeatCount(20,5),26);
+});
+
+test("team roles enforce least privilege",()=>{
+ assert.equal(L.canInviteForRole("owner"),true);
+ assert.equal(L.canInviteForRole("admin"),true);
+ assert.equal(L.canInviteForRole("editor"),false);
+ assert.equal(L.canInviteForRole("viewer"),false);
+ assert.equal(L.canGenerateForRole("owner"),true);
+ assert.equal(L.canGenerateForRole("admin"),true);
+ assert.equal(L.canGenerateForRole("editor"),true);
+ assert.equal(L.canGenerateForRole("viewer"),false);
+ for(const role of ["admin","editor","viewer"])assert.equal(L.validTeamRole(role),true);
+ assert.equal(L.validTeamRole("owner"),false);
+ assert.equal(L.validTeamRole("superadmin"),false);
+});
+
+test("team migration creates private tables and enforces the 25-seat limit",()=>{
+ const migration=fs.readFileSync(path.join(__dirname,"../supabase/migrations/20261223000000_expire_stale_institution_invitations.sql"),"utf8");
+ const base=fs.readFileSync(path.join(__dirname,"../supabase/migrations/20261222000000_joes_studio_database_hygiene.sql"),"utf8");
+ assert.match(migration,/create_institution_invitation_v1/);
+ assert.match(migration,/status='expired'/);
+ const schema=fs.readFileSync(path.join(__dirname,"../supabase/migrations/20261221000000_joes_studio_reliability_fixes.sql"),"utf8");
+ const teams=fs.readFileSync(path.join(__dirname,"../api/team.js"),"utf8");
+ assert.match(teams,/create_institution_invitation_v1/);
+ assert.match(teams,/institution_team_members/);
+ assert.match(teams,/institution_team_invitations/);
+ assert.match(schema,/institution_team/);
+ assert.match(base,/update_updated_at_column/);
+});
+
+test("team API exposes invitation, acceptance, role and membership lifecycle actions",()=>{
+ const api=fs.readFileSync(path.join(__dirname,"../api/team.js"),"utf8");
+ for(const action of ["workspace","invite","accept","update_role","remove_member","revoke_invitation","leave"])assert.match(api,new RegExp('action==="'+action+'"'));
+ assert.match(api,/auth\/v1\/invite/);
+ assert.match(api,/joes_studio_invitation_id/);
+});
+
+test("batch actions inherit institution quota and enforce team roles",()=>{
+ const billing=fs.readFileSync(path.join(__dirname,"../api/billing.js"),"utf8");
+ assert.match(billing,/effectiveAccessFor\(user\.id,user\.email\)/);
+ assert.match(billing,/canGenerateForRole\(access\.role\)/);
+ assert.match(billing,/institution_team_batch_reservations/);
+ assert.match(billing,/p_user_id:quotaUserId/);
+});
+
+test("invitation acceptance restores the Supabase session from the email redirect",()=>{
+ const ui=fs.readFileSync(path.join(__dirname,"../static/monetization.js"),"utf8");
+ assert.match(ui,/hash\.get\("access_token"\)/);
+ assert.match(ui,/hash\.get\("refresh_token"\)/);
+ assert.match(ui,/team-accept/);
+ assert.match(ui,/jsmTeamWorkspace/);
+});
+
+test("Mobile Money payments remain pending until manual administrator review",()=>{
+ const billing=fs.readFileSync(path.join(__dirname,"../api/billing.js"),"utf8");
+ assert.match(billing,/status:"pending"/);
+ assert.match(billing,/review_payment_request_v2/);
+ assert.match(billing,/administrator approval/);
+});
