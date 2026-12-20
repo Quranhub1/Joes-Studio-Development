@@ -9,7 +9,7 @@ module.exports=async function(req,res){
    let access=await L.effectiveAccessFor(user.id,user.email);
    if(!access.team&&access.subscription?.plan==="institution"&&access.subscription.status==="active"&&access.subscription.expires_at&&new Date(access.subscription.expires_at).getTime()>Date.now()){
     const existing=await L.db("institution_teams?owner_id=eq."+encodeURIComponent(user.id)+"&select=id");
-    if(!Array.isArray(existing)||!existing.length)await L.db("institution_teams",{method:"POST",body:{owner_id:user.id,name:String(b.name||"Institution Workspace").trim().slice(0,100)||"Institution Workspace"}});
+    if(!Array.isArray(existing)||!existing.length)await L.db("institution_teams?on_conflict=owner_id",{method:"POST",prefer:"resolution=merge-duplicates,return=representation",body:{owner_id:user.id,name:String(b.name||"Institution Workspace").trim().slice(0,100)||"Institution Workspace"}});
     access=await L.effectiveAccessFor(user.id,user.email);
    }
    const pending=await L.pendingTeamInvitations(user.email);
