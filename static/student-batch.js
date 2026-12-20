@@ -2745,7 +2745,11 @@
     if (data.type !== "JOES_STUDIO_LOAD_BATCH_TEMPLATE") return;
     const url = String(data.url || "");
     const name = String(data.name || "Selected template");
-    if (!/^(\.\/|\/)?templates\/[a-z0-9_ %.-]+\.(html?|json|paper)$/i.test(url)) {
+    let parsedUrl;
+    try { parsedUrl = new URL(url, window.location.href); } catch (_) {}
+    const repositoryTemplate = parsedUrl && parsedUrl.origin === window.location.origin && /^\\/templates\\/[a-z0-9_ %.-]+\\.(?:html?|json|paper)$/i.test(parsedUrl.pathname);
+    const sharedTemplate = parsedUrl && /^([a-z0-9-]+\\.)*blob\\.vercel-storage\\.com$/i.test(parsedUrl.hostname) && /^\\/assets\\/templates\\//i.test(parsedUrl.pathname) && /\\.(?:html?|json|paper)$/i.test(parsedUrl.pathname);
+    if (!repositoryTemplate && !sharedTemplate) {
       Batch.notify("That template path is not allowed.", "error");
       return;
     }
