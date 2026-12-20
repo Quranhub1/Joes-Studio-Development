@@ -1,6 +1,6 @@
 "use strict";
 const CACHE_PREFIX = "joes-studio-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v11";
+const CACHE_NAME = CACHE_PREFIX + "v12";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -48,9 +48,9 @@ self.addEventListener("activate", event => {
 });
 
 function assetCacheKey(url) {
-  // HTML references versioned assets with query strings. Normalize to the path so
-  // unversioned app-shell entries also satisfy those requests offline.
-  return url.origin + url.pathname;
+  // Keep version query strings distinct so a newly versioned asset never reads
+  // stale bytes stored under the previous URL.
+  return url.href;
 }
 
 function isCacheableAsset(request, url) {
@@ -82,17 +82,21 @@ self.addEventListener("fetch", event => {
     event.respondWith(
       caches.open(CACHE_NAME).then(cache => {
         const key = assetCacheKey(url);
+        const legacyShellKey = url.origin + url.pathname;
         return cache.match(key).then(cached => {
+          const fallback = cached || (url.search ? cache.match(legacyShellKey) : Promise.resolve(null));
           const networkUpdate = fetch(request).then(response => {
             if (response && response.ok && response.type === "basic" && !response.headers.get("Cache-Control")?.includes("no-store")) {
               cache.put(key, response.clone()).catch(() => {});
             }
             return response;
           }).catch(error => {
-            if (cached) return cached;
+            if (fallback) return fallback;
             throw error;
           });
-          return cached || networkUpdate;
+          // Versioned assets are network-first; unversioned assets remain
+          // cache-first with background refresh for reliable offline startup.
+          return url.search ? networkUpdate : fallback.then(cachedResponse => cachedResponse || networkUpdate);
         });
       })
     );
