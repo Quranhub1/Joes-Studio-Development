@@ -40,6 +40,7 @@
       watermarkOpacity: 0.12,
       watermarkSize: 24,
       watermarkRotation: -25,
+      watermarkFontFamily: "Arial",
       photoEnhancement: {
         enabled: true,
         whiteBackground: true,
@@ -339,6 +340,11 @@
         const value = Number(options.rotation);
         if (Number.isFinite(value)) this.state.watermarkRotation = Math.min(180, Math.max(-180, Math.round(value)));
       }
+      if (Object.prototype.hasOwnProperty.call(options, "fontFamily")) {
+        const allowedFonts = ["Arial","Helvetica","Georgia","Times New Roman","Garamond","Palatino Linotype","Cambria","Verdana","Tahoma","Trebuchet MS","Courier New","Impact","Brush Script MT"];
+        const family = String(options.fontFamily || "Arial");
+        if (allowedFonts.includes(family)) this.state.watermarkFontFamily = family;
+      }
       this.syncWatermarkControls();
       this.refresh();
     },
@@ -354,7 +360,7 @@
       ctx.fillStyle = this.state.watermarkColor || "#334155";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.font = "800 " + Math.max(16, Math.round((Number(this.state.watermarkSize) || 24) * 2)) + "px Arial, sans-serif";
+      ctx.font = "800 " + Math.max(16, Math.round((Number(this.state.watermarkSize) || 24) * 2)) + "px \"" + String(this.state.watermarkFontFamily || "Arial").replace(/[\"\\]/g, "") + "\"";
       ctx.fillText(String(this.state.watermarkText).slice(0, 80), 0, 0, canvas.width * 0.9);
       ctx.restore();
       return canvas;
@@ -385,7 +391,7 @@
         "pointer-events:none",
         "user-select:none",
         "white-space:nowrap",
-        "font-family:Arial,sans-serif",
+        "font-family:\"" + String(this.state.watermarkFontFamily || "Arial").replace(/[\"\\]/g, "") + "\" ",
         "font-size:" + this.state.watermarkSize + "px",
         "font-weight:800",
         "letter-spacing:2px",
@@ -401,6 +407,7 @@
       const enabled = document.getElementById("studentBatchWatermarkEnabled");
       const text = document.getElementById("studentBatchWatermarkText");
       const color = document.getElementById("studentBatchWatermarkColor");
+      const font = document.getElementById("studentBatchWatermarkFont");
       const opacity = document.getElementById("studentBatchWatermarkOpacity");
       const size = document.getElementById("studentBatchWatermarkSize");
       const rotation = document.getElementById("studentBatchWatermarkRotation");
@@ -410,6 +417,8 @@
       if (enabled) enabled.checked = this.state.watermarkEnabled;
       if (text && text.value !== this.state.watermarkText) text.value = this.state.watermarkText;
       if (color && color.value !== this.state.watermarkColor) color.value = this.state.watermarkColor;
+      if (font && font.value !== this.state.watermarkFontFamily) font.value = this.state.watermarkFontFamily || "Arial";
+      if (font) { const premium = !!window.JoesStudioMonetization?.canUsePremiumWatermarkFonts?.(); font.disabled = !premium; font.title = premium ? "Choose a watermark font" : "Premium watermark fonts require an active paid plan"; }
       if (opacity) opacity.value = String(Math.round(this.state.watermarkOpacity * 100));
       if (size) size.value = String(this.state.watermarkSize);
       if (rotation) rotation.value = String(this.state.watermarkRotation);
@@ -530,6 +539,11 @@
           '<label class="text-[10px] font-medium text-slate-600">Watermark colour' +
             '<input id="studentBatchWatermarkColor" type="color" value="#334155" class="mt-1 w-full h-9 border border-slate-200 rounded-lg bg-white">' +
           '</label>' +
+          '<label class="text-[10px] font-medium text-slate-600">Watermark font' +
+            '<select id="studentBatchWatermarkFont" class="mt-1 w-full border border-slate-200 rounded-lg px-3 py-2 text-xs bg-white">' +
+              '<option>Arial</option><option>Helvetica</option><option>Georgia</option><option>Times New Roman</option><option>Garamond</option><option>Palatino Linotype</option><option>Cambria</option><option>Verdana</option><option>Tahoma</option><option>Trebuchet MS</option><option>Courier New</option><option>Impact</option><option>Brush Script MT</option>' +
+            '</select>' +
+          '</label>' +
           '<label class="text-[10px] font-medium text-slate-600">Opacity <span id="studentBatchWatermarkOpacityValue" class="float-right text-slate-400">12%</span>' +
             '<input id="studentBatchWatermarkOpacity" type="range" min="2" max="50" value="12" class="mt-2 w-full">' +
           '</label>' +
@@ -551,6 +565,7 @@
       });
       bind("studentBatchWatermarkText", e => this.setWatermark({ text: e.target.value }));
       bind("studentBatchWatermarkColor", e => this.setWatermark({ color: e.target.value }));
+      bind("studentBatchWatermarkFont", e => this.setWatermark({ fontFamily: e.target.value }));
       bind("studentBatchWatermarkOpacity", e => this.setWatermark({ opacity: Number(e.target.value) / 100 }));
       bind("studentBatchWatermarkSize", e => this.setWatermark({ size: Number(e.target.value) }));
       bind("studentBatchWatermarkRotation", e => this.setWatermark({ rotation: Number(e.target.value) }));
@@ -2395,9 +2410,11 @@
         iframe.contentWindow.print();
 
         Utils.toast("Print prepared: " + totalCards + " cards on " + totalPages + " pages.");
+        return true;
       } catch (e) {
         console.error("Student batch print failed", e);
         Utils.toast("Batch print failed: " + (e.message || "Unable to prepare print."), "error");
+        return false;
       } finally {
         App.ui.hideLoading();
         if (iframe) {
@@ -2480,9 +2497,11 @@
           .replace(/[^a-z0-9_-]+/gi, "_");
         pdf.save(safeName + "_batch_" + new Date().toISOString().slice(0, 10) + ".pdf");
         Utils.toast("Batch complete: " + totalCards + " cards on " + totalPages + " pages.");
+        return true;
       } catch (e) {
         console.error(e);
         Utils.toast("Batch generation failed: " + e.message, "error");
+        return false;
       } finally {
         App.state.dataSource.data = oldData;
         App.state.dataSource.headers = oldHeaders;

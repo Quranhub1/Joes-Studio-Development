@@ -1,0 +1,22 @@
+name: Joes Studio regression tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - fix/joes-studio-reliability-institution-300k
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run regression tests
+        run: npm test
