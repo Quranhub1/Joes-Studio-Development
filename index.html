@@ -6191,7 +6191,7 @@
                 if(!fullResolution){add.disabled=false;download.disabled=false;}
                 return output;
               }catch(error){status.textContent="Photo processing failed. The original image is unchanged.";console.warn("AI Photo Studio",error);return "";}
-              finally{working=false;}
+              finally{working=false;if(previewOutput){add.disabled=false;download.disabled=false;}}
             };
             fileInput.addEventListener("change",async()=>{
               const file=fileInput.files?.[0];if(!file)return;
@@ -6201,7 +6201,7 @@
             });
             background.addEventListener("change",()=>{if(source)process(false);});
             modal.querySelector("[data-process]").addEventListener("click",()=>process(false));
-            const exportPhoto=async()=>{if(!source)return "";return await process(true)||previewOutput;};
+            const exportPhoto=async()=>{if(!source)return "";return await process(true);};
             add.addEventListener("click",async()=>{
               const output=await exportPhoto();if(!output)return;
               fabric.Image.fromURL(output,img=>{
@@ -6213,7 +6213,7 @@
             });
             download.addEventListener("click",async()=>{
               const output=await exportPhoto();if(!output)return;
-              const a=document.createElement("a");a.href=output;a.download=output.startsWith("data:image/png")?"joes-studio-enhanced-photo.png":"joes-studio-enhanced-photo.jpg";a.click();
+              const a=document.createElement("a");a.href=output;a.download=output.startsWith("data:image/png")?"joes-studio-enhanced-photo.png":"joes-studio-enhanced-photo.jpg";document.body.appendChild(a);a.click();a.remove();
             });
             modal.querySelector("[data-close]").addEventListener("click",()=>modal.remove());
           },
