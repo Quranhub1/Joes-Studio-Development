@@ -5886,13 +5886,25 @@
             const opacityInput = document.getElementById("watermarkOpacity");
             const sizeInput = document.getElementById("watermarkSize");
             const angleInput = document.getElementById("watermarkAngle");
+            const fontInput = document.getElementById("watermarkFontFamily");
+            const fontNote = document.getElementById("watermarkFontAccessNote");
+            const canUsePremiumFonts = !!window.JoesStudioMonetization?.canUsePremiumWatermarkFonts?.();
+            if (fontInput) {
+              fontInput.disabled = !canUsePremiumFonts;
+              fontInput.title = canUsePremiumFonts ? "Choose a watermark font" : "Premium watermark fonts require an active verified paid plan";
+              if (fontNote) fontNote.textContent = canUsePremiumFonts
+                ? "Verified account: all listed watermark typefaces are unlocked."
+                : "Premium font selection is locked. Activate a verified paid plan in Account & Plans to unlock the font library.";
+            }
             if (existing) {
               textInput.value = existing.text || "WATERMARK";
               colorInput.value = /^#[0-9a-f]{6}$/i.test(existing.fill) ? existing.fill : "#808080";
               opacityInput.value = String(Math.round((existing.opacity ?? 0.18) * 100));
               sizeInput.value = String(Math.max(8, Math.round(Utils.px2pt(existing.fontSize || 48))));
               angleInput.value = String(existing.angle ?? -30);
+              if (fontInput) fontInput.value = existing.fontFamily || "Arial";
             } else {
+              if (fontInput) fontInput.value = "Arial";
               textInput.value = textInput.value || "WATERMARK";
             }
             document.getElementById("watermarkOpacityValue").textContent = opacityInput.value + "%";
@@ -5909,13 +5921,16 @@
             const opacity = Math.max(0, Math.min(100, Number(document.getElementById("watermarkOpacity").value) || 0)) / 100;
             const sizePt = Math.max(8, Math.min(240, Number(document.getElementById("watermarkSize").value) || 48));
             const angle = Math.max(-180, Math.min(180, Number(document.getElementById("watermarkAngle").value) || 0));
+            const canUsePremiumFonts = !!window.JoesStudioMonetization?.canUsePremiumWatermarkFonts?.();
+            const requestedFont = document.getElementById("watermarkFontFamily")?.value || "Arial";
+            const fontFamily = canUsePremiumFonts ? requestedFont : "Arial";
             const existing = App.canvas.getObjects().find((obj) => obj.isWatermark);
             const options = {
               ...this._getCenter(),
               fill: color,
               opacity,
               fontSize: Utils.pt2px(sizePt),
-              fontFamily: "Arial",
+              fontFamily,
               fontWeight: "bold",
               textAlign: "center",
               originX: "center",
@@ -10903,6 +10918,24 @@
             <label class="block text-sm font-medium text-slate-700">Font size (pt)
               <input id="watermarkSize" type="number" min="8" max="240" value="48" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
             </label>
+          <label class="block text-sm font-medium text-slate-700">Watermark font
+            <select id="watermarkFontFamily" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" onchange="this.style.fontFamily=this.value">
+              <option value="Arial">Arial — clean sans</option>
+              <option value="Helvetica">Helvetica — modern</option>
+              <option value="Georgia">Georgia — formal serif</option>
+              <option value="Times New Roman">Times New Roman — classic serif</option>
+              <option value="Garamond">Garamond — elegant serif</option>
+              <option value="Palatino Linotype">Palatino — editorial serif</option>
+              <option value="Cambria">Cambria — document serif</option>
+              <option value="Verdana">Verdana — readable</option>
+              <option value="Tahoma">Tahoma — compact</option>
+              <option value="Trebuchet MS">Trebuchet MS — contemporary</option>
+              <option value="Courier New">Courier New — typewriter</option>
+              <option value="Impact">Impact — heavy display</option>
+              <option value="Brush Script MT">Brush Script — signature</option>
+            </select>
+            <span id="watermarkFontAccessNote" class="mt-1 block text-[11px] text-slate-500">Font library: choose a typeface for your watermark. Premium font selection is available to verified paid accounts.</span>
+          </label>
           </div>
           <label class="block text-sm font-medium text-slate-700">Transparency
             <div class="mt-2 flex items-center gap-3">
