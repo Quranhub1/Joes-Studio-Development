@@ -42,6 +42,8 @@ Current plan values are defined in api/_lib.js; update this documentation whenev
 
 Card-PDF downloads, batch actions and image processing are tracked independently. Image allowances count completed full-resolution photo enhancements; preview renders and cached results do not consume quota. Allowances reset on the UTC calendar month. Active paid subscriptions have unlimited card-PDF downloads. Institution team members share the owner's image and batch allowances.
 
+Apply `supabase/image-processing-quota.sql` in the Supabase SQL Editor before enabling this release. The API reserves quota before processing and commits usage only after a successful full-resolution enhancement; failed processing releases its reservation.
+
 The Free-plan Joes Studio watermark is mandatory. Institution team members inherit their institution owner's subscription and shared batch allowance; roles determine who can generate or manage the workspace.
 
 Batch credit packs are configured at UGX 10,000 for 100 additional batch actions by default. Mobile Money payment requests and credit packs remain pending until an administrator verifies the transaction reference and approves them. Do not treat a submitted reference as proof of payment.
