@@ -853,5 +853,81 @@
     "creator": "Arvin61r58",
     "license": "CC0 1.0",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "business-card-modern-ivory",
+    "name": "Modern Ivory Business Card",
+    "desc": "Minimal professional business card with logo zone, name, role, phone, email and website fields.",
+    "category": "Business Cards",
+    "type": "template",
+    "thumbnail": "./templates/previews/business-card-modern-ivory.svg",
+    "url": "./templates/business_card_modern_ivory.json",
+    "tags": [
+      "business card",
+      "professional",
+      "contact",
+      "company",
+      "minimal"
+    ],
+    "style": "Ivory, charcoal and copper",
+    "sourceName": "Joes Studio original editable design",
+    "sourceUrl": "https://github.com/Quranhub1/Joes-Studio-Development"
+  },
+  {
+    "id": "membership-card-onyx",
+    "name": "Onyx Premium Membership Card",
+    "desc": "Premium member credential with member name, membership number, tier and expiry date.",
+    "category": "Membership Cards",
+    "type": "template",
+    "thumbnail": "./templates/previews/membership-card-onyx.svg",
+    "url": "./templates/membership_card_onyx.json",
+    "tags": [
+      "membership",
+      "member card",
+      "VIP",
+      "club",
+      "loyalty"
+    ],
+    "style": "Onyx black and champagne gold",
+    "sourceName": "Joes Studio original editable design",
+    "sourceUrl": "https://github.com/Quranhub1/Joes-Studio-Development"
+  },
+  {
+    "id": "event-pass-cobalt",
+    "name": "Cobalt Conference Access Pass",
+    "desc": "Conference and event pass with attendee, organisation, access level, event name and QR placeholder zone.",
+    "category": "Event Passes",
+    "type": "template",
+    "thumbnail": "./templates/previews/event-pass-cobalt.svg",
+    "url": "./templates/event_pass_cobalt.json",
+    "tags": [
+      "event",
+      "conference",
+      "access pass",
+      "attendee",
+      "badge"
+    ],
+    "style": "Cobalt blue and white",
+    "sourceName": "Joes Studio original editable design",
+    "sourceUrl": "https://github.com/Quranhub1/Joes-Studio-Development"
+  },
+  {
+    "id": "loyalty-card-sage",
+    "name": "Sage Rewards Loyalty Card",
+    "desc": "Retail and service loyalty card with customer name, membership ID, points balance and reward tier.",
+    "category": "Loyalty Cards",
+    "type": "template",
+    "thumbnail": "./templates/previews/loyalty-card-sage.svg",
+    "url": "./templates/loyalty_card_sage.json",
+    "tags": [
+      "loyalty",
+      "rewards",
+      "retail",
+      "points",
+      "customer"
+    ],
+    "style": "Sage green and cream",
+    "sourceName": "Joes Studio original editable design",
+    "sourceUrl": "https://github.com/Quranhub1/Joes-Studio-Development"
   }
 ]
