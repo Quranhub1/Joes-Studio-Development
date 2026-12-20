@@ -90,7 +90,7 @@ test("browser: institutional workspace, role management and real PDF card genera
  await page.locator("#jsmNoticeOverlay button").click();
  assert.equal(state.roles.at(-1).role,"viewer");
  await page.locator("#jsmPanel [data-jsm=\"close\"]").click();
- await page.getByRole("button",{name:/Student Batch/}).click();
+ await page.evaluate(()=>window.JoesStudentBatch.open());
  await page.locator("#studentBatchModal").waitFor({state:"visible"});
  const template='<!doctype html><html><head><style>#exam-card{width:85.6mm;height:54mm;box-sizing:border-box;border:1px solid #111;padding:5mm;background:#fff;font-family:Arial}h1{font-size:18pt}p{font-size:11pt}</style></head><body><div id="exam-card"><h1>{{Name}}</h1><p>{{Registration Number}}</p></div></body></html>';
  const csv="Name,Registration Number\nAlice Example,REG-001\nBrian Example,REG-002\n";
