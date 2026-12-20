@@ -1,0 +1,172 @@
+{
+  "version": "4.2",
+  "timestamp": "2026-12-21T00:00:00.000Z",
+  "settings": {
+    "type": "label",
+    "labelWidth": 85.6,
+    "labelHeight": 54,
+    "labelCols": 2,
+    "labelRows": 4,
+    "labelGapH": 2,
+    "labelGapV": 2,
+    "marginTop": 10,
+    "marginBottom": 10,
+    "marginLeft": 16,
+    "marginRight": 16,
+    "labelQuantity": 1,
+    "paperBgColor": "#ffffff",
+    "fitLabelSize": false,
+    "showCropMarks": false
+  },
+  "paperSize": "A4",
+  "canvasData": {
+    "version": "5.3.0",
+    "objects": [
+      {
+        "type": "rect",
+        "version": "5.3.0",
+        "left": 0,
+        "top": 0,
+        "width": 323,
+        "height": 204,
+        "fill": "#f5f4e9",
+        "strokeWidth": 0,
+        "originX": "left",
+        "originY": "top"
+      },
+      {
+        "type": "rect",
+        "version": "5.3.0",
+        "left": 0,
+        "top": 0,
+        "width": 323,
+        "height": 52,
+        "fill": "#496b58",
+        "strokeWidth": 0,
+        "originX": "left",
+        "originY": "top"
+      },
+      {
+        "type": "i-text",
+        "version": "5.3.0",
+        "text": "REWARDS CLUB",
+        "rawContent": "REWARDS CLUB",
+        "left": 18,
+        "top": 14,
+        "fontSize": 18,
+        "fontFamily": "Arial",
+        "fontWeight": "bold",
+        "fill": "#ffffff",
+        "originX": "left",
+        "originY": "top"
+      },
+      {
+        "type": "i-text",
+        "version": "5.3.0",
+        "text": "LOYALTY MEMBER",
+        "rawContent": "LOYALTY MEMBER",
+        "left": 18,
+        "top": 69,
+        "fontSize": 10,
+        "fontFamily": "Arial",
+        "fontWeight": "bold",
+        "fill": "#496b58",
+        "originX": "left",
+        "originY": "top"
+      },
+      {
+        "type": "i-text",
+        "version": "5.3.0",
+        "text": "{{Customer Name}}",
+        "rawContent": "{{Customer Name}}",
+        "left": 18,
+        "top": 91,
+        "fontSize": 17,
+        "fontFamily": "Arial",
+        "fontWeight": "bold",
+        "fill": "#1d3025",
+        "originX": "left",
+        "originY": "top",
+        "dataBinding": {
+          "type": "variable",
+          "sheet": "Sheet1",
+          "field": "Customer Name"
+        },
+        "editable": false
+      },
+      {
+        "type": "i-text",
+        "version": "5.3.0",
+        "text": "CARD NO. {{Card Number}}",
+        "rawContent": "CARD NO. {{Card Number}}",
+        "left": 18,
+        "top": 122,
+        "fontSize": 10,
+        "fontFamily": "Arial",
+        "fontWeight": "bold",
+        "fill": "#496b58",
+        "originX": "left",
+        "originY": "top",
+        "dataBinding": {
+          "type": "variable",
+          "sheet": "Sheet1",
+          "field": "Card Number"
+        },
+        "editable": false
+      },
+      {
+        "type": "rect",
+        "version": "5.3.0",
+        "left": 18,
+        "top": 149,
+        "width": 287,
+        "height": 1,
+        "fill": "#c8d0c1",
+        "strokeWidth": 0,
+        "originX": "left",
+        "originY": "top"
+      },
+      {
+        "type": "i-text",
+        "version": "5.3.0",
+        "text": "POINTS  {{Points Balance}}",
+        "rawContent": "POINTS  {{Points Balance}}",
+        "left": 18,
+        "top": 164,
+        "fontSize": 11,
+        "fontFamily": "Arial",
+        "fontWeight": "bold",
+        "fill": "#1d3025",
+        "originX": "left",
+        "originY": "top",
+        "dataBinding": {
+          "type": "variable",
+          "sheet": "Sheet1",
+          "field": "Points Balance"
+        },
+        "editable": false
+      },
+      {
+        "type": "i-text",
+        "version": "5.3.0",
+        "text": "TIER  {{Reward Tier}}",
+        "rawContent": "TIER  {{Reward Tier}}",
+        "left": 190,
+        "top": 164,
+        "fontSize": 10,
+        "fontFamily": "Arial",
+        "fontWeight": "bold",
+        "fill": "#496b58",
+        "originX": "left",
+        "originY": "top",
+        "dataBinding": {
+          "type": "variable",
+          "sheet": "Sheet1",
+          "field": "Reward Tier"
+        },
+        "editable": false
+      }
+    ],
+    "background": "#ffffff"
+  }
+}
