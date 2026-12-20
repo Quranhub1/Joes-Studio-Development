@@ -2338,6 +2338,44 @@
       }, 0);
     },
 
+    async openRowPhotoStudio(row){
+      if(!row)return;
+      const field=(this.state.templateFields||[]).find(name=>this.isStudentPhotoField(name))||Object.keys(row).find(name=>this.isStudentPhotoField(name))||"photo";
+      const source=await this.resolvePhoto(this.resolveValue(row,field),row,field);
+      if(!source){this.notify("No student photo is mapped to this card. Check the Excel photo field or uploaded photo folder.","warning");return;}
+      document.getElementById("joesIndividualPhotoStudio")?.remove();
+      const overlay=document.createElement("div");overlay.id="joesIndividualPhotoStudio";overlay.className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/75 p-3";
+      const panel=document.createElement("section");panel.className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white p-4 shadow-2xl";overlay.appendChild(panel);
+      const heading=document.createElement("h2");heading.textContent="Individual Photo Studio";heading.className="text-base font-bold";panel.appendChild(heading);
+      const subtitle=document.createElement("p");subtitle.textContent="AI face lighting and background correction. Manual brush edits affect this student only.";subtitle.className="mb-3 text-xs text-slate-500";panel.appendChild(subtitle);
+      const layout=document.createElement("div");layout.className="grid min-h-0 gap-4 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_240px]";panel.appendChild(layout);
+      const stage=document.createElement("div");stage.className="relative flex min-h-[260px] items-center justify-center rounded-xl bg-slate-100 p-3";layout.appendChild(stage);
+      const preview=document.createElement("img");preview.alt="Processed portrait";preview.className="block max-h-[65vh] max-w-full rounded-lg object-contain";stage.appendChild(preview);
+      const canvas=document.createElement("canvas");canvas.className="absolute touch-none";canvas.style.pointerEvents="auto";stage.appendChild(canvas);
+      const controls=document.createElement("aside");controls.className="space-y-3";layout.appendChild(controls);
+      const status=document.createElement("p");status.className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600";status.textContent="Loading AI portrait models…";controls.appendChild(status);
+      const background=document.createElement("select");background.className="w-full rounded-lg border p-2 text-xs";background.innerHTML="<option value=\"pure\">Pure white</option><option value=\"soft\" selected>Soft white</option><option value=\"warm\">Warm white</option>";controls.appendChild(background);
+      const mode=document.createElement("select");mode.className="w-full rounded-lg border p-2 text-xs";mode.innerHTML="<option value=\"restore\">Restore person / hair</option><option value=\"remove\">Remove background</option>";controls.appendChild(mode);
+      const radius=document.createElement("input");radius.type="range";radius.min="1";radius.max="10";radius.step=".5";radius.value="3.5";radius.className="w-full";controls.appendChild(radius);
+      const radiusLabel=document.createElement("span");radiusLabel.className="text-xs text-slate-500";radiusLabel.textContent="Brush size 3.5%";controls.appendChild(radiusLabel);
+      const actions=document.createElement("div");actions.className="grid grid-cols-2 gap-2";controls.appendChild(actions);
+      const button=(label,fn,primary)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.className="rounded-lg border px-3 py-2 text-xs "+(primary?"bg-slate-900 text-white":"bg-white text-slate-700");b.addEventListener("click",fn);actions.appendChild(b);return b;};
+      const strokes=[];let processed="",busy=false,drawing=false;
+      const drawBrush=()=>{const rect=preview.getBoundingClientRect();if(!rect.width||!rect.height)return;const dpr=window.devicePixelRatio||1;canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);canvas.style.left=(preview.offsetLeft)+"px";canvas.style.top=(preview.offsetTop)+"px";canvas.style.width=rect.width+"px";canvas.style.height=rect.height+"px";const c=canvas.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,rect.width,rect.height);const r=Number(radius.value)/100*Math.min(rect.width,rect.height);for(const st of strokes){c.beginPath();c.arc(st.x*rect.width,st.y*rect.height,r,0,Math.PI*2);c.fillStyle=st.mode==="remove"?"rgba(239,68,68,.35)":"rgba(16,185,129,.38)";c.fill();}};
+      const render=async()=>{if(busy)return;busy=true;status.textContent="AI is correcting lighting and background…";try{processed=await this.enhanceStudentPhoto(source,{quality:"preview",manualStrokes:strokes});preview.onload=drawBrush;preview.src=processed;status.textContent="Automatic processing complete. Paint over any hair or background edges that need correction.";}catch(error){status.textContent="Processing failed; the original photo is unchanged.";console.warn(error);}finally{busy=false;}};
+      const getPoint=event=>{const r=canvas.getBoundingClientRect();return{x:Math.max(0,Math.min(1,(event.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(event.clientY-r.top)/r.height))};};
+      canvas.addEventListener("pointerdown",event=>{drawing=true;canvas.setPointerCapture(event.pointerId);const q=getPoint(event);strokes.push({...q,mode:mode.value,radius:Number(radius.value)/100});drawBrush();});
+      canvas.addEventListener("pointermove",event=>{if(!drawing)return;const q=getPoint(event),last=strokes[strokes.length-1];if(!last||Math.hypot(q.x-last.x,q.y-last.y)>.004){strokes.push({...q,mode:mode.value,radius:Number(radius.value)/100});drawBrush();}});
+      const finish=()=>{if(drawing){drawing=false;render();}};canvas.addEventListener("pointerup",finish);canvas.addEventListener("pointercancel",finish);
+      radius.addEventListener("input",()=>{radiusLabel.textContent="Brush size "+radius.value+"%";drawBrush();});
+      button("Undo stroke",()=>{strokes.pop();drawBrush();render();});
+      button("Clear strokes",()=>{strokes.length=0;drawBrush();render();});
+      background.addEventListener("change",()=>{this.state.photoEnhancement.backgroundMode=background.value;render();});
+      button("Apply to card",()=>{if(!processed||busy)return;row.__photoOverrides=row.__photoOverrides||{};row.__photoOverrides[field]=processed;this.clearPhotoCache();overlay.remove();this.previewBatch();this.notify("Photo correction applied to this student card.");},true);
+      button("Use original",()=>{if(row.__photoOverrides)delete row.__photoOverrides[field];this.clearPhotoCache();overlay.remove();this.previewBatch();});
+      const close=document.createElement("button");close.type="button";close.textContent="Close";close.className="mt-3 rounded-lg border px-3 py-2 text-xs";close.addEventListener("click",()=>overlay.remove());panel.appendChild(close);
+      document.body.appendChild(overlay);await render();
+    },
     previewCardCount() {
       const mode = String(document.querySelector('input[name="studentBatchMode"]:checked')?.value || document.getElementById("studentBatchMode")?.value || "cards").toLowerCase();
       if (mode === "single") return 1;
