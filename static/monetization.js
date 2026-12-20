@@ -99,7 +99,7 @@ async function renderTeamWorkspace(){
    const email=make("input",{type:"email",name:"team_email",placeholder:"member@institution.org",autocomplete:"email","aria-label":"Member email"});
    const role=make("select",{name:"team_role","aria-label":"Member role"});[["admin","Administrator"],["editor","Editor"],["viewer","Viewer"]].forEach(([v,l])=>role.append(make("option",{value:v},l)));
    const send=make("button",{class:"primary","data-jsm":"team-invite",type:"button"},"Send invitation");
-   form.append(email,role,send,make("p",{class:"muted"},"Admin: invite members. Editor: generate and print cards. Viewer: view-only. The owner controls roles and removals."));
+   form.append(email,role,send,make("p",{class:"muted"},"Admin: invite and generate. Editor: generate and print. Viewer: can view the team roster but cannot generate or print batches. Local canvas tools remain separate. The owner controls roles and removals."));
    host.append(form);
   }
   const members=make("div",{class:"jsm-admin-user"});members.append(make("h3",{},"Team members"));
