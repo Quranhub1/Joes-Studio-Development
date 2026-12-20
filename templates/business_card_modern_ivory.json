@@ -1,0 +1,204 @@
+{
+  "version": "4.2",
+  "timestamp": "2026-12-21T00:00:00.000Z",
+  "settings": {
+    "type": "label",
+    "labelWidth": 85.6,
+    "labelHeight": 54,
+    "labelCols": 2,
+    "labelRows": 4,
+    "labelGapH": 2,
+    "labelGapV": 2,
+    "marginTop": 10,
+    "marginBottom": 10,
+    "marginLeft": 16,
+    "marginRight": 16,
+    "labelQuantity": 1,
+    "paperBgColor": "#ffffff",
+    "fitLabelSize": false,
+    "showCropMarks": false
+  },
+  "paperSize": "A4",
+  "canvasData": {
+    "version": "5.3.0",
+    "objects": [
+      {
+        "type": "rect",
+        "version": "5.3.0",
+        "left": 0,
+        "top": 0,
+        "width": 323,
+        "height": 204,
+        "fill": "#fffdf8",
+        "strokeWidth": 0,
+        "originX": "left",
+        "originY": "top"
+      },
+      {
+        "type": "rect",
+        "version": "5.3.0",
+        "left": 0,
+        "top": 0,
+        "width": 323,
+        "height": 42,
+        "fill": "#202b36",
+        "strokeWidth": 0,
+        "originX": "left",
+        "originY": "top"
+      },
+      {
+        "type": "rect",
+        "version": "5.3.0",
+        "left": 0,
+        "top": 42,
+        "width": 7,
+        "height": 162,
+        "fill": "#b9784a",
+        "strokeWidth": 0,
+        "originX": "left",
+        "originY": "top"
+      },
+      {
+        "type": "i-text",
+        "version": "5.3.0",
+        "text": "YOUR BRAND",
+        "rawContent": "YOUR BRAND",
+        "left": 18,
+        "top": 12,
+        "fontSize": 15,
+        "fontFamily": "Arial",
+        "fontWeight": "bold",
+        "fill": "#ffffff",
+        "originX": "left",
+        "originY": "top"
+      },
+      {
+        "type": "i-text",
+        "version": "5.3.0",
+        "text": "LOGO",
+        "rawContent": "LOGO",
+        "left": 274,
+        "top": 12,
+        "fontSize": 10,
+        "fontFamily": "Arial",
+        "fontWeight": "bold",
+        "fill": "#e7c9ae",
+        "originX": "left",
+        "originY": "top"
+      },
+      {
+        "type": "i-text",
+        "version": "5.3.0",
+        "text": "{{Full Name}}",
+        "rawContent": "{{Full Name}}",
+        "left": 22,
+        "top": 62,
+        "fontSize": 19,
+        "fontFamily": "Arial",
+        "fontWeight": "bold",
+        "fill": "#202b36",
+        "originX": "left",
+        "originY": "top",
+        "dataBinding": {
+          "type": "variable",
+          "sheet": "Sheet1",
+          "field": "Full Name"
+        },
+        "editable": false
+      },
+      {
+        "type": "i-text",
+        "version": "5.3.0",
+        "text": "{{Job Title}}",
+        "rawContent": "{{Job Title}}",
+        "left": 22,
+        "top": 89,
+        "fontSize": 12,
+        "fontFamily": "Arial",
+        "fontWeight": "bold",
+        "fill": "#b9784a",
+        "originX": "left",
+        "originY": "top",
+        "dataBinding": {
+          "type": "variable",
+          "sheet": "Sheet1",
+          "field": "Job Title"
+        },
+        "editable": false
+      },
+      {
+        "type": "rect",
+        "version": "5.3.0",
+        "left": 22,
+        "top": 116,
+        "width": 280,
+        "height": 1,
+        "fill": "#d8d2ca",
+        "strokeWidth": 0,
+        "originX": "left",
+        "originY": "top"
+      },
+      {
+        "type": "i-text",
+        "version": "5.3.0",
+        "text": "TEL  {{Phone}}",
+        "rawContent": "TEL  {{Phone}}",
+        "left": 22,
+        "top": 130,
+        "fontSize": 10,
+        "fontFamily": "Arial",
+        "fontWeight": "normal",
+        "fill": "#46515d",
+        "originX": "left",
+        "originY": "top",
+        "dataBinding": {
+          "type": "variable",
+          "sheet": "Sheet1",
+          "field": "Phone"
+        },
+        "editable": false
+      },
+      {
+        "type": "i-text",
+        "version": "5.3.0",
+        "text": "MAIL  {{Email}}",
+        "rawContent": "MAIL  {{Email}}",
+        "left": 22,
+        "top": 149,
+        "fontSize": 10,
+        "fontFamily": "Arial",
+        "fontWeight": "normal",
+        "fill": "#46515d",
+        "originX": "left",
+        "originY": "top",
+        "dataBinding": {
+          "type": "variable",
+          "sheet": "Sheet1",
+          "field": "Email"
+        },
+        "editable": false
+      },
+      {
+        "type": "i-text",
+        "version": "5.3.0",
+        "text": "WEB  {{Website}}",
+        "rawContent": "WEB  {{Website}}",
+        "left": 22,
+        "top": 168,
+        "fontSize": 10,
+        "fontFamily": "Arial",
+        "fontWeight": "normal",
+        "fill": "#46515d",
+        "originX": "left",
+        "originY": "top",
+        "dataBinding": {
+          "type": "variable",
+          "sheet": "Sheet1",
+          "field": "Website"
+        },
+        "editable": false
+      }
+    ],
+    "background": "#ffffff"
+  }
+}
