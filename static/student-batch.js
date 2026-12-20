@@ -178,7 +178,7 @@
       if (cached) {
         cache.delete(key);
         cache.set(key, cached);
-        if (cached.report && options.row) this.recordPhotoQualityReport(options.row, options.field || "photo", cached.report);
+        if (cached.report && options.row) await this.recordPhotoQualityReport(options.row, options.field || "photo", cached.report, cached.sourcePreview, cached.outputPreview);
         return cached.value;
       }
       try {
@@ -200,11 +200,11 @@
             ? await window.JoesStudioImageQuota.run(processImage)
             : await processImage();
           const report = window.JoesStudentPhotoEnhancer?.lastReport || null;
-          if (report && options.row) this.recordPhotoQualityReport(options.row, options.field || "photo", report);
+          const sourcePreview = report && options.row ? await this.makePhotoReviewThumbnail(dataUrl) : "";\n          const outputPreview = report && options.row ? await this.makePhotoReviewThumbnail(out) : "";\n          if (report && options.row) await this.recordPhotoQualityReport(options.row, options.field || "photo", report, sourcePreview, outputPreview);
           const bytes = out.length * 2;
           const budget = this.state.enhancedPhotoCacheBudget;
           if (bytes <= budget) {
-            cache.set(key, { value: out, bytes, report });
+            cache.set(key, { value: out, bytes, report, sourcePreview, outputPreview });
             this.state.enhancedPhotoCacheBytes += bytes;
             while (cache.size > 24 || this.state.enhancedPhotoCacheBytes > budget) {
               const oldestKey = cache.keys().next().value;
@@ -223,7 +223,27 @@
       return dataUrl;
     },
 
-    recordPhotoQualityReport(row, field, report) {
+    async makePhotoReviewThumbnail(source) {
+      if (!source) return "";
+      try {
+        const image = new Image();
+        image.src = source;
+        await new Promise((resolve, reject) => {
+          image.onload = resolve;
+          image.onerror = reject;
+        });
+        const scale = Math.min(1, 180 / Math.max(image.naturalWidth || image.width, image.naturalHeight || image.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round((image.naturalWidth || image.width) * scale));
+        canvas.height = Math.max(1, Math.round((image.naturalHeight || image.height) * scale));
+        canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL("image/jpeg", 0.72);
+      } catch (_) {
+        return "";
+      }
+    },
+
+    async recordPhotoQualityReport(row, field, report, sourcePreview = "", outputPreview = "") {
       if (!row || !report) return;
       const index = this.state.rows.indexOf(row);
       const label = String(row["student name"] || row.student_name || row.full_name || row.name || row["full name"] || ("Record " + (index >= 0 ? index + 1 : "?"))).trim();
@@ -232,7 +252,7 @@
         key, index, label: label.slice(0, 90), field: String(field || "photo"),
         width: Number(report.sourceWidth || report.width || 0),
         height: Number(report.sourceHeight || report.height || 0),
-        warnings: Array.isArray(report.warnings) ? report.warnings.slice(0, 8) : [],
+        warnings: Array.isArray(report.warnings) ? report.warnings.slice(0, 8) : [],\n        sourcePreview, outputPreview,
         faceDetected: !!report.faceDetected,
         edgeWhiteRatio: Number(report.edgeWhiteRatio || 0),
         updatedAt: Date.now()
@@ -287,6 +307,34 @@
         more.textContent = "And " + (flagged.length - 30) + " more flagged portraits.";
         host.appendChild(more);
       }
+    },
+
+    choosePhotoReplacement(item) {
+      const row = this.state.rows[item.index];
+      if (!row) {
+        this.notify("This student record is no longer available. Reload the spreadsheet and try again.", "error");
+        return;
+      }
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = "image/*,.heic,.heif";
+      input.addEventListener("change", async () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        try {
+          const dataUrl = await this.fileToDataUrl(file);
+          if (!/^data:image\\//i.test(String(dataUrl || ""))) throw new Error("The selected file is not a supported image.");
+          row.__photoOverrides = row.__photoOverrides || {};
+          row.__photoOverrides[item.field] = dataUrl;
+          this.state.photoQualityReports = this.state.photoQualityReports.filter(report => report.key !== item.key);
+          this.clearPhotoCache();
+          this.refresh();
+          this.notify("Portrait replaced for " + item.label + ". Recheck the preview before export.", "success");
+        } catch (error) {
+          this.notify("Could not replace portrait: " + (error.message || "Invalid image."), "error");
+        }
+      }, { once: true });
+      input.click();
     },
 
     setPhotoEnhancement(options={}) {

@@ -131,3 +131,13 @@ test("batch photo quality review tracks per-student reports and warns before PDF
   assert.match(enhancer, /sourceWidth = Number\(im\.naturalWidth \|\| im\.width\)/);
   assert.match(enhancer, /Very low source resolution; replace this portrait before printing/);
 });
+
+\ntest("batch photo review provides before-and-after previews and per-student replacement", () => {
+  const batch = read("static/student-batch.js");
+  assert.match(batch, /makePhotoReviewThumbnail/);
+  assert.match(batch, /sourcePreview, outputPreview/);
+  assert.match(batch, /Original/);
+  assert.match(batch, /Enhanced/);
+  assert.match(batch, /choosePhotoReplacement/);
+  assert.match(batch, /row\\.__photoOverrides\\[item\\.field\\] = dataUrl/);
+});
