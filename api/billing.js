@@ -25,10 +25,11 @@ module.exports=async function(req,res){
    if(result?.allowed===false)return L.json(res,402,{error:"Your Free plan includes 2 card-PDF downloads per month. Upgrade to a paid plan for unlimited PDF downloads.",usage:result});
    return L.json(res,200,{ok:true,reservation_id:result.reservation_id,usage:result,unlimited:!!(isAdmin||ent.active)});
   }
-  if(action==="release_pdf_download"){
+  if(action==="complete_pdf_download"||action==="release_pdf_download"){
    const reservationId=String(b.reservation_id||"").trim();
    if(!/^[0-9a-f-]{36}$/i.test(reservationId))return L.json(res,400,{error:"Invalid PDF download reservation."});
-   const result=await L.db("rpc/release_card_pdf_download",{method:"POST",body:{p_actor_id:user.id,p_reservation_id:reservationId}});
+   const rpc=action==="complete_pdf_download"?"complete_card_pdf_download":"release_card_pdf_download";
+   const result=await L.db("rpc/"+rpc,{method:"POST",body:{p_actor_id:user.id,p_reservation_id:reservationId}});
    return L.json(res,200,{ok:true,result});
   }
   if(action==="consume_batch"){
