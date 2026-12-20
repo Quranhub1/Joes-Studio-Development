@@ -30,7 +30,7 @@ test("team migration creates private tables and enforces the 25-seat limit",()=>
  const base=fs.readFileSync(path.join(__dirname,"../supabase/migrations/20261222000000_joes_studio_database_hygiene.sql"),"utf8");
  assert.match(migration,/create_institution_invitation_v1/);
  assert.match(migration,/status='expired'/);
- const schema=fs.readFileSync(path.join(__dirname,"../supabase/migrations/20261221000000_joes_studio_reliability_fixes.sql"),"utf8");
+ const schema=fs.readFileSync(path.join(__dirname,"../supabase/migrations/20261222000001_institution_team_workspace.sql"),"utf8");
  const teams=fs.readFileSync(path.join(__dirname,"../api/team.js"),"utf8");
  assert.match(teams,/create_institution_invitation_v1/);
  assert.match(teams,/institution_team_members/);
