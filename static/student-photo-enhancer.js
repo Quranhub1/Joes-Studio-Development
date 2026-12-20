@@ -2,6 +2,7 @@
 (function(){
   const E={
     segmenterPromise:null,
+    faceLandmarkerPromise:null,
     lastReport:null,
     async getSegmenter(){
       if(!this.segmenterPromise){
@@ -18,11 +19,41 @@
       }
       return this.segmenterPromise;
     },
+    async getFaceLandmarker(){
+      if(!this.faceLandmarkerPromise){
+        this.faceLandmarkerPromise=(async()=>{
+          const vision=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/vision_bundle.mjs");
+          const fileset=await vision.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm");
+          return vision.FaceLandmarker.createFromOptions(fileset,{
+            baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"},
+            runningMode:"IMAGE",numFaces:1,outputFaceBlendshapes:false,outputFacialTransformationMatrixes:false
+          });
+        })().catch(error=>{this.faceLandmarkerPromise=null;throw error;});
+      }
+      return this.faceLandmarkerPromise;
+    },
+    async makeFaceMask(image,w,h){
+      try{
+        const landmarker=await this.getFaceLandmarker();
+        const landmarks=landmarker.detect(image)?.faceLandmarks?.[0];
+        if(!landmarks||landmarks.length<400)return null;
+        const oval=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
+        const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
+        const ctx=canvas.getContext("2d",{willReadFrequently:true});
+        ctx.beginPath();
+        oval.forEach((index,i)=>{const point=landmarks[index],x=point.x*w,y=point.y*h;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+        ctx.closePath();ctx.filter="blur("+Math.max(5,Math.round(Math.min(w,h)*.018))+"px)";
+        ctx.fillStyle="#fff";ctx.fill();ctx.filter="none";
+        const pixels=ctx.getImageData(0,0,w,h).data,mask=new Float32Array(w*h);
+        for(let p=0;p<mask.length;p++)mask[p]=pixels[p*4+3]/255;
+        return mask;
+      }catch(error){console.warn("AI face-aware lighting unavailable; using subject-wide automatic lighting.",error);return null;}
+    },
     async makeBackgroundMask(image,w,h,fallbackData){
       try{
         const segmenter=await this.getSegmenter();
         let result;
-        segmenter.segment(image,value=>{result=value;});
+        result=segmenter.segment(image);
         const mask=result?.categoryMask;
         const confidence=result?.confidenceMasks?.[1];
         const soft=confidence?.getAsFloat32Array?.();
@@ -60,9 +91,9 @@
       const w=Math.max(1,Math.round((im.naturalWidth||im.width)*scale)),h=Math.max(1,Math.round((im.naturalHeight||im.height)*scale));
       const c=document.createElement("canvas");c.width=w;c.height=h;
       const ctx=c.getContext("2d",{willReadFrequently:true});ctx.drawImage(im,0,0,w,h);
-      const srcData=ctx.getImageData(0,0,w,h),mask=await this.makeBackgroundMask(im,w,h,srcData.data);
-      const stats=this.stats(srcData.data,w,h,mask);
-      const auto=opt.auto===false ? {exposure:0,shadows:0,deepShadows:0,gamma:1,complexionLift:0,highlights:0,contrast:1,saturation:1,temperature:0,sharpness:0} : this.calculate(stats,String(opt.strength||"natural").toLowerCase());
+      const srcData=ctx.getImageData(0,0,w,h),mask=await this.makeBackgroundMask(im,w,h,srcData.data),faceMask=await this.makeFaceMask(im,w,h);
+      const stats=this.stats(srcData.data,w,h,mask,faceMask);
+      const auto=opt.auto===false ? {exposure:0,shadows:0,deepShadows:0,gamma:1,complexionLift:0,faceLift:0,highlights:0,contrast:1,saturation:1,temperature:0,sharpness:0} : this.calculate(stats,String(opt.strength||"natural").toLowerCase());
       const m=opt.manual||{};
       const n=(v,d=0)=>Number.isFinite(Number(v))?Number(v):d;
       const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -72,7 +103,8 @@
         deepShadows:auto.deepShadows,
         highlights:auto.highlights-(n(m.highlights)/100)*.45,
         gamma:auto.gamma,
-        complexionLift:auto.complexionLift+(n(m.faceLighting)/100)*.12,
+        complexionLift:auto.complexionLift,
+        faceLight:auto.faceLift+(n(m.faceLighting)/100)*.10,
         contrast:auto.contrast*(1+n(m.contrast)/150),
         saturation:auto.saturation*(1+n(m.saturation)/150),
         temperature:auto.temperature+(n(m.temperature)/100)*18,
@@ -88,9 +120,9 @@
         const deepShadow=Math.max(0,(.42-lum)/.42);
         const highlight=Math.max(0,(lum-.72)/.28);
         const centerX=(p%w)/(w-1||1), centerY=Math.floor(p/w)/(h-1||1);
-        const faceZone=Math.max(0,1-Math.sqrt(((centerX-.5)/.6)**2+((centerY-.45)/.7)**2))*fg;
-        const complexionLift=(v.complexionLift||0)*Math.max(0,(.68-lum)/.68)*(0.30+0.20*faceZone);
-        const printLift=(v.exposure+shadow*v.shadows+deepShadow*v.deepShadows+complexionLift-highlight*v.highlights)*fg;
+        const faceLift=(v.faceLight||0)*(faceMask?.[p]||0)*Math.max(0,(.78-lum)/.78);
+        const complexionLift=(v.complexionLift||0)*Math.max(0,(.68-lum)/.68);
+        const printLift=(v.exposure+shadow*v.shadows+deepShadow*v.deepShadows+complexionLift+faceLift-highlight*v.highlights)*fg;
         r+=255*printLift;g+=255*printLift;b+=255*printLift;
         if(fg>.5){
           r=255*Math.pow(Math.max(0,r/255),v.gamma);
@@ -104,7 +136,8 @@
         r=avg+(r-avg)*sat;g=avg+(g-avg)*sat;b=avg+(b-avg)*sat;
         const temp=v.temperature*fg;r+=temp;b-=temp;
         if(opt.whiteBackground===true){
-          const a=mask[p];r=r*(1-a)+255*a;g=g*(1-a)+255*a;b=b*(1-a)+255*a;
+          const a=mask[p];const mode=String(opt.backgroundMode||'pure').toLowerCase(),bg=mode==='soft'?[248,249,251]:mode==='warm'?[250,248,244]:[255,255,255];
+          r=r*(1-a)+bg[0]*a;g=g*(1-a)+bg[1]*a;b=b*(1-a)+bg[2]*a;
         }
         out[i]=clamp(r,0,255);out[i+1]=clamp(g,0,255);out[i+2]=clamp(b,0,255);
         // White-background mode should flatten transparent source pixels onto
@@ -127,20 +160,20 @@
         ? clamp(Number(opt.jpegQuality), 0.5, 0.95)
         : (max <= 1000 ? 0.78 : 0.9);
       const processedUrl = c.toDataURL(transparentOutput ? "image/png" : "image/jpeg", jpegQuality);
-      this.lastReport=this.qualityReport(out,w,h,mask,opt.whiteBackground===true);
+      this.lastReport=this.qualityReport(out,w,h,mask,opt.whiteBackground===true,faceMask);
       if (opt.aiUpscale === true && !transparentOutput && window.JoesStudentAIUpscaler?.process) {
         const restored = await window.JoesStudentAIUpscaler.process(processedUrl);
         if (restored && restored.skipped !== true && restored.image) return restored.image;
       }
       return processedUrl;
     },
-    qualityReport(pixels,w,h,mask,whiteBackground){
+    qualityReport(pixels,w,h,mask,whiteBackground,faceMask){
       let bgN=0,bgSum=0,bgMin=255,bgMax=0,subjectN=0,lumSum=0,lum2=0,edgeN=0,edgeWhite=0;
       const stride=Math.max(1,Math.floor(Math.sqrt(w*h/18000)));
       for(let y=0;y<h;y+=stride)for(let x=0;x<w;x+=stride){const p=y*w+x,i=p*4,lum=.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2];if(mask[p]>.55){bgN++;bgSum+=lum;bgMin=Math.min(bgMin,lum);bgMax=Math.max(bgMax,lum);if(x<stride||y<stride||x>=w-stride||y>=h-stride){edgeN++;if(lum>=248)edgeWhite++;}}else{subjectN++;lumSum+=lum;lum2+=lum*lum;}}
       const bgMean=bgN?bgSum/bgN:255,subjectMean=subjectN?lumSum/subjectN:0,variance=subjectN?Math.max(0,lum2/subjectN-subjectMean*subjectMean):0;
-      const warnings=[];if(!whiteBackground)warnings.push("Background replacement is disabled.");if(bgN/(bgN+subjectN||1)<.08)warnings.push("Little background was segmented; inspect hair and shoulder edges.");if(edgeN&&edgeWhite/edgeN<.82)warnings.push("Some background edge pixels are not near-white.");if(subjectMean<75)warnings.push("Subject may be underexposed.");if(subjectMean>218)warnings.push("Subject highlights may be overexposed.");if(variance<90)warnings.push("Low image detail or blur may be present.");
-      return {width:w,height:h,backgroundCoverage:bgN/(bgN+subjectN||1),backgroundMean:Math.round(bgMean),backgroundRange:bgN?Math.round(bgMax-bgMin):0,edgeWhiteRatio:edgeN?edgeWhite/edgeN:1,subjectMean:Math.round(subjectMean),detailVariance:Math.round(variance),warnings};
+      const warnings=[];if(!whiteBackground)warnings.push("Background replacement is disabled.");if(!faceMask)warnings.push("Face not detected; automatic face-specific lighting was skipped.");if(bgN/(bgN+subjectN||1)<.08)warnings.push("Little background was segmented; inspect hair and shoulder edges.");if(edgeN&&edgeWhite/edgeN<.82)warnings.push("Some background edge pixels are not near-white.");if(subjectMean<75)warnings.push("Subject may be underexposed.");if(subjectMean>218)warnings.push("Subject highlights may be overexposed.");if(variance<90)warnings.push("Low image detail or blur may be present.");
+      return {width:w,height:h,backgroundCoverage:bgN/(bgN+subjectN||1),backgroundMean:Math.round(bgMean),backgroundRange:bgN?Math.round(bgMax-bgMin):0,edgeWhiteRatio:edgeN?edgeWhite/edgeN:1,subjectMean:Math.round(subjectMean),detailVariance:Math.round(variance),faceDetected:!!faceMask,warnings};
     },
     calculate(s,mode){
       const natural=mode==="natural",strong=mode==="strong";
@@ -156,7 +189,8 @@
         shadows,
         deepShadows:Math.max(0,Math.min(.10,(.30-s.mean)*.22))*strength,
         gamma,
-        complexionLift:s.mean<.48?.025*strength:0,
+        complexionLift:s.mean<.48?.018*strength:0,
+        faceLift:s.faceMean>0&&s.faceMean<.54?Math.min(.12,(.54-s.faceMean)*.30)*strength:0,
         highlights:Math.max(.025,Math.min(.13,s.highlightFraction*.20+.025))*strength,
         contrast:Math.max(.98,Math.min(1.075,1+(target-s.mean)*.13+(s.std<.15?.025:0)))*(natural?.96:strong?1.035:1),
         saturation:Math.max(.97,Math.min(1.075,1+(s.saturation<.24?.045:.012)))*(natural?.94:strong?1.035:1),
@@ -164,11 +198,11 @@
         sharpness:Math.max(.035,Math.min(.15,.055+(s.std<.14?.045:0)))
       };
     },
-    stats(data,w,h,mask){
-      let n=0,sum=0,sum2=0,dark=0,high=0,shadowSum=0,sat=0,warm=0,cool=0;
-      for(let p=0;p<w*h;p++){const i=p*4,fg=1-mask[p];if(fg<.35)continue;const r=data[i]/255,g=data[i+1]/255,b=data[i+2]/255,l=.2126*r+.7152*g+.0722*b;n++;sum+=l;sum2+=l*l;if(l<.28)dark++;if(l>.82)high++;if(l<.46)shadowSum+=l;const max=Math.max(r,g,b),min=Math.min(r,g,b),diff=max-min;sat+=diff>0?diff/(max||.0001):0;warm+=Math.max(0,r-(g+b)/2);cool+=Math.max(0,(g+b)/2-r);} 
+    stats(data,w,h,mask,faceMask){
+      let n=0,sum=0,sum2=0,dark=0,high=0,shadowSum=0,sat=0,warm=0,cool=0,faceN=0,faceSum=0;
+      for(let p=0;p<w*h;p++){const i=p*4,fg=1-mask[p];if(fg<.35)continue;const r=data[i]/255,g=data[i+1]/255,b=data[i+2]/255,l=.2126*r+.7152*g+.0722*b;n++;sum+=l;sum2+=l*l;if(faceMask&&faceMask[p]>.35){faceN++;faceSum+=l;}if(l<.28)dark++;if(l>.82)high++;if(l<.46)shadowSum+=l;const max=Math.max(r,g,b),min=Math.min(r,g,b),diff=max-min;sat+=diff>0?diff/(max||.0001):0;warm+=Math.max(0,r-(g+b)/2);cool+=Math.max(0,(g+b)/2-r);} 
       const mean=n?sum/n:.5,std=n?Math.sqrt(Math.max(0,sum2/n-(sum/n)**2)):.15;
-      return {mean,std,darkFraction:n?dark/n:0,highlightFraction:n?high/n:0,shadowMean:dark?shadowSum/dark:mean,saturation:n?sat/n:.3,warm,cool};
+      return {mean,std,faceMean:faceN?faceSum/faceN:0,darkFraction:n?dark/n:0,highlightFraction:n?high/n:0,shadowMean:dark?shadowSum/dark:mean,saturation:n?sat/n:.3,warm,cool};
     },
     sharpen(ctx,w,h,amount,mask){
       const src=ctx.getImageData(0,0,w,h),d=src.data,o=new Uint8ClampedArray(d),a=Math.min(.18,amount);
