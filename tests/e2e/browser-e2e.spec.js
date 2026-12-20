@@ -131,6 +131,7 @@ test("browser: individual Photo Studio applies per-student edits without replaci
   window.JoesStudentBatch.openRowPhotoStudio(row);
  });
  await page.locator("#joesIndividualPhotoStudio").waitFor({state:"visible"});
+ await page.getByText(/Automatic processing complete/).waitFor();
  await page.getByRole("button",{name:"Apply to card"}).click();
  await page.waitForFunction(()=>!!window.__photoStudioTestRow?.__photoOverrides?.Photo);
  const result=await page.evaluate(()=>({
