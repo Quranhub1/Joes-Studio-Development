@@ -93,3 +93,13 @@ test("Photo Studio uses local AI segmentation, face-aware automatic lighting and
  assert.match(batch,/aiUpscale: false/);
  assert.match(batch,/Original photos are never overwritten/);
 });
+
+test("main editor Photo Studio inline method parses and is wired to the toolbar",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
+ const start=html.indexOf("openPhotoStudio: function () {");
+ const end=html.indexOf("handleImageUpload: function (input)",start);
+ assert.ok(start>=0&&end>start,"standalone Photo Studio method must exist");
+ const method=html.slice(start,end);
+ assert.doesNotThrow(()=>new vm.Script("({"+method+"handleImageUpload:function(){}})"));
+ assert.match(html,/App\.tools\.openPhotoStudio\(\)/);
+});
