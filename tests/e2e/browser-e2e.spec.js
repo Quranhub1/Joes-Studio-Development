@@ -62,6 +62,7 @@ test("browser: institutional workspace, role management and real PDF card genera
  await page.addInitScript(()=>sessionStorage.setItem("joesStudioSession",JSON.stringify({access_token:"e2e-access-token",refresh_token:"e2e-refresh-token",expires_at:1890000000,token_type:"bearer"})));
  await mockApi(page);
  await page.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded"});
+ await page.waitForFunction(()=>window.JoesStudioMonetization&&window.JoesStudentBatch,{timeout:20000});
  const welcome=page.locator("#welcomeModal");
  if(await welcome.isVisible())await page.getByRole("button",{name:"Close template library"}).click();
  await page.locator("#jsmOpen").waitFor({state:"visible"});
@@ -79,6 +80,7 @@ test("browser: institutional workspace, role management and real PDF card genera
  await inviteePage.addInitScript(()=>sessionStorage.setItem("joesStudioSession",JSON.stringify({access_token:"invitee-token",refresh_token:"invitee-refresh",expires_at:1890000000,token_type:"bearer"})));
  await mockApi(inviteePage,inviteeStatus);
  await inviteePage.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded"});
+ await inviteePage.waitForFunction(()=>window.JoesStudioMonetization&&window.JoesStudentBatch,{timeout:20000});
  await inviteePage.locator("#jsmOpen").waitFor({state:"visible"});
  await inviteePage.locator("#jsmOpen").click();
  await inviteePage.getByRole("button",{name:"Accept invitation"}).waitFor();
@@ -129,6 +131,7 @@ test.after(async()=>{if(browser)await browser.close();if(server)server.kill();})
 test("browser: individual Photo Studio produces an automatic portrait preview",async()=>{
  const page=await browser.newPage();
  await page.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded"});
+ await page.waitForFunction(()=>window.JoesStudioMonetization&&window.JoesStudentBatch,{timeout:20000});
  await page.evaluate(()=>{
   const row={Photo:"portrait.png",__embeddedPhoto:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p1sAAAAASUVORK5CYII="};
   window.JoesStudentBatch.state.templateFields=["Photo"];
