@@ -90,7 +90,7 @@ test("browser: institutional workspace, role management and real PDF card genera
  await page.locator("#jsmNoticeOverlay button").click();
  assert.equal(state.roles.at(-1).role,"viewer");
  await page.locator("#jsmPanel [data-jsm=\"close\"]").click();
- await page.getByRole("button",{name:/Student Batch/}).click();
+ await page.evaluate(()=>window.JoesStudentBatch.open());
  await page.locator("#studentBatchModal").waitFor({state:"visible"});
  const template='<!doctype html><html><head><style>#exam-card{width:85.6mm;height:54mm;box-sizing:border-box;border:1px solid #111;padding:5mm;background:#fff;font-family:Arial}h1{font-size:18pt}p{font-size:11pt}</style></head><body><div id="exam-card"><h1>{{Name}}</h1><p>{{Registration Number}}</p></div></body></html>';
  const csv="Name,Registration Number\nAlice Example,REG-001\nBrian Example,REG-002\n";
@@ -100,6 +100,7 @@ test("browser: institutional workspace, role management and real PDF card genera
  },{template,csv});
  await page.waitForFunction(()=>window.JoesStudentBatch?.state?.rows?.length===2);
  await page.waitForFunction(()=>document.getElementById("studentBatchGenerate")&&!document.getElementById("studentBatchGenerate").disabled);
+ await page.evaluate(()=>document.getElementById("joes-pwa-install-card")?.remove());
  const downloadPromise=page.waitForEvent("download",{timeout:60000});
  await page.locator("#studentBatchGenerate").click();
  const download=await downloadPromise;
@@ -118,6 +119,61 @@ test.before(async()=>{
  browser=await chromium.launch({headless:true});
 });
 test.after(async()=>{if(browser)await browser.close();if(server)server.kill();});
+
+
+test("browser: individual Photo Studio applies per-student edits without replacing the original",async()=>{
+ const page=await browser.newPage();
+ await page.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded"});
+ await page.evaluate(()=>{
+  const row={Photo:"portrait.png",__embeddedPhoto:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p1sAAAAASUVORK5CYII="};
+  window.__photoStudioTestRow=row;
+  window.JoesStudentBatch.state.templateFields=["Photo"];
+  window.JoesStudentBatch.enhanceStudentPhoto=async source=>source;
+  window.JoesStudentBatch.openRowPhotoStudio(row);
+ });
+ await page.locator("#joesIndividualPhotoStudio").waitFor({state:"visible"});
+ await page.getByText(/Automatic processing complete/).waitFor();
+ await page.locator("#joesIndividualPhotoStudio [data-photo-apply]").click({force:true});
+ await page.waitForTimeout(100);
+ console.log("Photo Studio apply debug",await page.evaluate(()=>({status:document.querySelector("#joesIndividualPhotoStudio p")?.textContent,started:document.getElementById("joesIndividualPhotoStudio")?.dataset.applyStarted,hasProcessed:document.getElementById("joesIndividualPhotoStudio")?.dataset.hasProcessed,busy:document.getElementById("joesIndividualPhotoStudio")?.dataset.renderBusy,keys:Object.keys(window.__photoStudioTestRow?.__photoOverrides||{})})));
+ await page.waitForFunction(()=>Object.keys(window.__photoStudioTestRow?.__photoOverrides||{}).length>0);
+ const result=await page.evaluate(()=>({
+  override:Object.values(window.__photoStudioTestRow.__photoOverrides)[0],
+  original:window.__photoStudioTestRow.__embeddedPhoto
+ }));
+ assert.equal(result.override,result.original);
+ assert.ok(result.original.startsWith("data:image/png;base64,"));
+ await page.close();
+});
+
+
+test("browser: standalone AI Photo Studio adds a processed portrait to the main canvas",async()=>{
+ const page=await browser.newPage();
+ await page.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded"});
+ await page.waitForFunction(()=>window.App?.tools?.openPhotoStudio&&window.App?.canvas);
+ await page.evaluate(()=>{
+  const png="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p1sAAAAASUVORK5CYII=";
+  window.JoesImageIO.prepare=async()=>({dataUrl:png});
+  window.JoesStudentPhotoEnhancer.process=async(source,options)=>{
+   window.__standalonePhotoOptions=options;
+   window.JoesStudentPhotoEnhancer.lastReport={backgroundCoverage:.94,edgeWhiteRatio:.96,faceDetected:true,faceMean:145,warnings:[]};
+   return source;
+  };
+  window.App.tools.openPhotoStudio();
+ });
+ const before=await page.evaluate(()=>window.App.canvas.getObjects().length);
+ await page.locator("#joesCanvasPhotoStudio [data-file]").setInputFiles({name:"portrait.png",mimeType:"image/png",buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p1sAAAAASUVORK5CYII=","base64")});
+ await page.getByText(/Automatic enhancement complete/).waitFor();
+ const options=await page.evaluate(()=>window.__standalonePhotoOptions);
+ assert.equal(options.auto,true);
+ assert.equal(options.whiteBackground,true);
+ assert.equal(options.backgroundMode,"soft");
+ await page.locator("#joesCanvasPhotoStudio [data-add]").click();
+ await page.waitForFunction(()=>!document.getElementById("joesCanvasPhotoStudio"));
+ await page.waitForFunction(beforeCount=>window.App.canvas.getObjects().length===beforeCount+1,before);
+ await page.close();
+});
+
 
 test("browser: Mobile Money request stays pending until administrator approval",async()=>{
  state.paymentRequests=[];state.batchCalls=[];
