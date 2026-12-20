@@ -26,7 +26,7 @@
     <script src="./static/jszip.min.js?v=20261022"></script>
     <script src="./static/idb-keyval.umd.js"></script>
     <script src="./static/bwip-js.min.js"></script>
-    <script src="static/student-ai-upscaler.js?v=20261023-realesr1"></script><script src="static/student-photo-enhancer.js?v=20261024-whitebgfix2"></script><script src="static/joes-image-io.js?v=20261221-imageio2"></script><script src="static/joes-image-editor.js?v=20261221-ai-portrait1"></script><script src="./static/student-batch.js?v=20261221-imageio2"></script><script src="./static/monetization-config.js?v=20261023-api-base1"></script><script src="./static/monetization.js?v=20261221-shared-library3"></script>
+    <script src="static/student-ai-upscaler.js?v=20261023-realesr1"></script><script src="static/student-photo-enhancer.js?v=20261221-photostudio4"></script><script src="static/joes-image-io.js?v=20261221-imageio2"></script><script src="static/joes-image-editor.js?v=20261221-ai-portrait1"></script><script src="./static/student-batch.js?v=20261221-photostudio4"></script><script src="./static/monetization-config.js?v=20261023-api-base1"></script><script src="./static/monetization.js?v=20261221-shared-library3"></script>
     <link rel="preload" href="./static/SourceHanSerifCN-Bold.ttf" as="font" type="font/ttf" crossorigin />
     <style>
       /* Hide base scrollbar */
@@ -1092,6 +1092,9 @@
           <i class="ph ph-stamp text-lg"></i> Watermark
         </button>
 
+        <button onclick="App.tools.openPhotoStudio()" class="flex items-center gap-1 px-3 py-1.5 rounded hover:bg-gray-100 font-medium transition text-gray-600" title="AI portrait lighting and background editing">
+          <i class="ph ph-sparkle text-lg"></i> Photo Studio
+        </button>
         <button onclick="document.getElementById('imgUpload').click()" class="flex items-center gap-1 px-3 py-1.5 rounded hover:bg-gray-100 font-medium transition text-gray-600">
           <i class="ph ph-image text-lg"></i> Image
         </button>
@@ -6212,6 +6215,62 @@
               });
             }
             if (obj) this._addToCanvas(obj);
+          },
+
+          openPhotoStudio: function () {
+            document.getElementById("joesCanvasPhotoStudio")?.remove();
+            const modal = document.createElement("div");
+            modal.id = "joesCanvasPhotoStudio";
+            modal.className = "fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/75 p-3";
+            modal.innerHTML = '<section class="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white p-4 shadow-2xl"><header class="mb-3 flex items-center justify-between"><div><h2 class="text-base font-bold text-slate-900">AI Photo Studio</h2><p class="text-xs text-slate-500">Automatic portrait lighting, face-aware exposure and background cleanup.</p></div><button type="button" data-close class="rounded-lg border px-3 py-2 text-xs">Close</button></header><div class="grid min-h-0 gap-4 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_250px]"><div class="flex min-h-[280px] items-center justify-center rounded-xl bg-slate-100 p-3"><img data-preview alt="Enhanced portrait preview" class="max-h-[68vh] max-w-full rounded-lg object-contain"></div><aside class="space-y-3"><input data-file type="file" accept="image/*,.heic,.heif" class="block w-full text-xs"><label class="block text-xs text-slate-700">Background finish<select data-background class="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2"><option value="pure">Pure white</option><option value="soft" selected>Soft white</option><option value="warm">Warm white</option></select></label><label class="flex items-center gap-2 text-xs text-slate-700"><input data-upscale type="checkbox" class="h-4 w-4">Optional AI 4× detail recovery</label><p data-status class="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">Choose a portrait to begin. Your original image will remain unchanged.</p><div data-report class="text-[11px] text-slate-500"></div><button type="button" data-process class="w-full rounded-lg border px-3 py-2 text-xs font-semibold">Process photo</button><button type="button" data-add disabled class="w-full rounded-lg bg-slate-900 px-3 py-2.5 text-sm font-semibold text-white disabled:opacity-40">Add enhanced photo to canvas</button><button type="button" data-download disabled class="w-full rounded-lg border px-3 py-2 text-xs disabled:opacity-40">Download enhanced photo</button></aside></div></section>';
+            document.body.appendChild(modal);
+            const fileInput=modal.querySelector("[data-file]"),preview=modal.querySelector("[data-preview]"),status=modal.querySelector("[data-status]"),report=modal.querySelector("[data-report]"),background=modal.querySelector("[data-background]"),upscale=modal.querySelector("[data-upscale]"),add=modal.querySelector("[data-add]"),download=modal.querySelector("[data-download]");
+            let source="",previewOutput="",working=false;
+            const readFile=file=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});
+            const process=async fullResolution=>{
+              if(!source||working)return "";
+              if(!window.JoesStudentPhotoEnhancer?.process){status.textContent="The portrait AI engine is unavailable.";return "";}
+              working=true;status.textContent=fullResolution?"Rendering print-quality portrait…":"AI is correcting lighting and background…";
+              add.disabled=true;download.disabled=true;
+              try{
+                const lowMemory=Number(navigator.deviceMemory||0)>0&&Number(navigator.deviceMemory)<=4;
+                const output=await window.JoesStudentPhotoEnhancer.process(source,{
+                  auto:true,strength:"natural",whiteBackground:true,backgroundMode:background.value,
+                  edgeSoftness:1,maxSide:fullResolution?(lowMemory?1800:2400):900,
+                  jpegQuality:fullResolution?.92:.78,aiUpscale:!!(fullResolution&&upscale.checked)
+                });
+                if(!fullResolution){previewOutput=output;preview.src=output;}
+                const q=window.JoesStudentPhotoEnhancer.lastReport;
+                if(q)report.textContent="Background "+Math.round(q.backgroundCoverage*100)+"% · edge quality "+Math.round(q.edgeWhiteRatio*100)+"% · "+(q.faceDetected?"Face detected":"Face not detected")+(q.warnings.length?" · "+q.warnings.join(" · "):"");
+                status.textContent=fullResolution?"Print-quality photo ready.":"Automatic enhancement complete. Review the portrait before adding it to the canvas.";
+                if(!fullResolution){add.disabled=false;download.disabled=false;}
+                return output;
+              }catch(error){status.textContent="Photo processing failed. The original image is unchanged.";console.warn("AI Photo Studio",error);return "";}
+              finally{working=false;if(previewOutput){add.disabled=false;download.disabled=false;}}
+            };
+            fileInput.addEventListener("change",async()=>{
+              const file=fileInput.files?.[0];if(!file)return;
+              status.textContent="Preparing image and reading orientation…";report.textContent="";previewOutput="";add.disabled=true;download.disabled=true;
+              try{const prepared=window.JoesImageIO?.prepare?await window.JoesImageIO.prepare(file,{maxSide:3600,maxPixels:24000000}):{dataUrl:await readFile(file)};source=prepared.dataUrl;preview.src=source;await process(false);}
+              catch(error){status.textContent="This image could not be decoded: "+(error.message||"unknown error");}
+            });
+            background.addEventListener("change",()=>{if(source)process(false);});
+            modal.querySelector("[data-process]").addEventListener("click",()=>process(false));
+            const exportPhoto=async()=>{if(!source)return "";return await process(true);};
+            add.addEventListener("click",async()=>{
+              const output=await exportPhoto();if(!output)return;
+              fabric.Image.fromURL(output,img=>{
+                const canvasW=App.state.baseWidth,canvasH=App.state.baseHeight;
+                const scale=Math.min(canvasW*.8/img.width,canvasH*.8/img.height);
+                img.scale(scale);img.set({left:canvasW/2,top:canvasH/2,originX:"center",originY:"center"});
+                App.tools._addToCanvas(img);modal.remove();
+              });
+            });
+            download.addEventListener("click",async()=>{
+              const output=await exportPhoto();if(!output)return;
+              const a=document.createElement("a");a.href=output;a.download=output.startsWith("data:image/png")?"joes-studio-enhanced-photo.png":"joes-studio-enhanced-photo.jpg";document.body.appendChild(a);a.click();a.remove();
+            });
+            modal.querySelector("[data-close]").addEventListener("click",()=>modal.remove());
           },
 
           handleImageUpload: function (input) {
