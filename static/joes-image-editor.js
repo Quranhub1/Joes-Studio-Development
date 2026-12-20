@@ -143,7 +143,10 @@
           whiteBackground: mode === "whiteBackground",
           aiUpscale: mode === "upscale"
         };
-        const output = await enhancer.process(source, options);
+        const processImage = () => enhancer.process(source, options);
+        const output = window.JoesStudioImageQuota?.run
+          ? await window.JoesStudioImageQuota.run(processImage)
+          : await processImage();
         const replacement = await new Promise((resolve, reject) => {
           const image = new Image();
           image.onload = () => resolve(image);
