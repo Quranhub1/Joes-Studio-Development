@@ -27,16 +27,22 @@ The workflow reads only files selected by the user. Browser file access is permi
 
 Current plan values are defined in api/_lib.js; update this documentation whenever the plan catalogue changes.
 
-| Plan | Price | Included batch actions/month | Team entitlement |
-|---|---:|---:|---:|
-| Free | Free | 2 | 1 seat |
-| Pro | UGX 29,000 / 30 days | 300 | 1 seat |
-| Business | UGX 79,000 / 30 days | 1,500 | Up to 5 seats |
-| Institution | UGX 300,000 / year | 10,000 | Up to 25 seats |
+| Allowance / feature | Free | Pro | Business | Institution |
+|---|---:|---:|---:|---:|
+| Price | Free | UGX 29,000 / 30 days | UGX 79,000 / 30 days | UGX 300,000 / year |
+| Batch actions/month | 2 | 300 | 1,500 | 10,000 |
+| Card-PDF downloads/month | 2 | Unlimited while active | Unlimited while active | Unlimited while active |
+| Separate image-count quota | Not separately metered | Not separately metered | Not separately metered | Not separately metered |
+| White-background enhancement | — | Included | Included | Included |
+| Custom background tools | — | Included | Included | Included |
+| Premium templates | — | Included | Included | Included |
+| Custom watermark controls | — | Included | Included | Included |
+| Bulk workflows | — | — | Included | Included |
+| Team seats (including owner) | 1 | 1 | Up to 5 | Up to 25 |
 
-Free accounts also have a separate allowance of **2 card-PDF downloads per calendar month**. Active paid subscriptions and administrators have unlimited card-PDF downloads. The PDF allowance is tracked independently from batch-action usage.
+Card-PDF downloads are tracked independently from batch-action usage. The Free allowance resets each UTC calendar month; active paid subscriptions and administrators have unlimited card-PDF downloads. Image editing features are enabled according to plan, but there is currently no separate numeric image-processing quota; batch actions are not a count of individual images.
 
-The Free-plan Joes Studio watermark is mandatory. Paid features include premium templates, custom watermark controls and background/photo tools according to the active plan's entitlements. Institution team members inherit their institution owner's subscription and shared batch allowance; roles determine who can generate or manage the workspace.
+The Free-plan Joes Studio watermark is mandatory. Institution team members inherit their institution owner's subscription and shared batch allowance; roles determine who can generate or manage the workspace.
 
 Batch credit packs are configured at UGX 10,000 for 100 additional batch actions by default. Mobile Money payment requests and credit packs remain pending until an administrator verifies the transaction reference and approves them. Do not treat a submitted reference as proof of payment.
 
