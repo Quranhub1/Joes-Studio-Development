@@ -85,6 +85,29 @@ test("template gallery catalogue has unique IDs and complete display metadata", 
 });
 
 
+
+test("image processing allowances are tiered and reserved atomically", () => {
+  const lib = read("api/_lib.js");
+  const billing = read("api/billing.js");
+  const monetization = read("static/monetization.js");
+  const batch = read("static/student-batch.js");
+  const editor = read("static/joes-image-editor.js");
+  const migration = read("supabase/image-processing-quota.sql");
+  assert.match(lib, /free:\{label:"Free"[^}]*image_processing_limit:20/);
+  assert.match(lib, /pro:\{label:"Pro"[^}]*image_processing_limit:500/);
+  assert.match(lib, /business:\{label:"Business"[^}]*image_processing_limit:3000/);
+  assert.match(lib, /institution:\{label:"Institution"[^}]*image_processing_limit:10000/);
+  assert.match(billing, /rpc\/reserve_image_processing/);
+  assert.match(billing, /rpc\/complete_image_processing/);
+  assert.match(billing, /rpc\/release_image_processing/);
+  assert.match(monetization, /Images processed this month:/);
+  assert.match(monetization, /action:"reserve_image_processing"/);
+  assert.match(batch, /!isPreview && window\.JoesStudioImageQuota\?\.run/);
+  assert.match(editor, /window\.JoesStudioImageQuota\?\.run/);
+  assert.match(migration, /for update/);
+  assert.match(migration, /images_processed=images_processed\+1/);
+});
+
 test("portrait AI upscaling reports real success or an explicit fallback reason", () => {
   const enhancer = read("static/student-photo-enhancer.js");
   const editor = read("static/joes-image-editor.js");
