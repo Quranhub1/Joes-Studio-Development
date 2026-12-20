@@ -44,6 +44,10 @@ async function mockApi(page,status=activeStatus){
     const item=state.paymentRequests.find(x=>x.id===body.request_id);if(item)item.status=body.decision==="approve"?"approved":"rejected";
     return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:item?.status,message:"Payment reviewed."})});
    }
+   if(body.action==="status")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(status)});
+   if(body.action==="reserve_pdf_download")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,reservation_id:"123e4567-e89b-42d3-a456-426614174001",usage:{downloads:1,limit:2}})});
+   if(body.action==="complete_pdf_download")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,result:{completed:true}})});
+   if(body.action==="release_pdf_download")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,result:{released:true}})});
    if(body.action==="consume_batch")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,reservation_id:"123e4567-e89b-42d3-a456-426614174000"})});
    if(body.action==="complete_batch")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,result:{ok:true}})});
    if(body.action==="release_batch")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,result:{ok:true}})});
@@ -109,8 +113,9 @@ test("browser: institutional workspace, role management and real PDF card genera
  const pdfBytes=fs.readFileSync(pdfPath);
  assert.equal(pdfBytes.subarray(0,5).toString(),"%PDF-");
  assert.ok(pdfBytes.length>1500);
- assert.ok(state.batchCalls.includes("consume_batch"));
- assert.ok(state.batchCalls.includes("complete_batch"));
+ assert.ok(state.batchCalls.includes("reserve_pdf_download"),"PDF export must reserve a card-PDF quota slot");
+ assert.ok(state.batchCalls.includes("complete_pdf_download"),"successful PDF export must commit its quota slot");
+ assert.ok(!state.batchCalls.includes("consume_batch"),"PDF download must not consume a separate batch-action credit");
  await page.close();
 });
 test.before(async()=>{

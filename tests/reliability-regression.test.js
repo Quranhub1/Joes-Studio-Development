@@ -54,3 +54,32 @@ test("service worker preserves versioned asset cache keys and removes duplicate 
   assert.doesNotMatch(sw, /if \(fallback\) return fallback/);
   assert.equal((html.match(/static\/offline-status\.js/g) || []).length, 1);
 });
+
+ 
+test("card PDF downloads use a separate atomic two-per-month Free quota", () => {
+  const billing = read("api/billing.js");
+  const monetization = read("static/monetization.js");
+  const batch = read("static/student-batch.js");
+  const migration = read("supabase/migrations/20261221000001_card_pdf_download_quota.sql");
+  assert.match(billing, /p_monthly_limit:2/);
+  assert.match(billing, /p_bypass_limit:!!\(isAdmin\|\|ent\.active\)/);
+  assert.match(billing, /reserve_card_pdf_download/);
+  assert.match(monetization, /action:"reserve_pdf_download"/);
+  assert.match(monetization, /action:"complete_pdf_download"/);
+  assert.match(monetization, /action:"release_pdf_download"/);
+  assert.match(monetization, /const generate=b\.generate;[\s\S]*pdfGuard\.call\(this,generate,args\)/);
+  assert.match(monetization, /const print=b\.print;[\s\S]*guard\.call\(this,print,args\)/);
+  assert.match(batch, /new window\.jspdf\.jsPDF/);
+  assert.match(migration, /downloads < greatest\(0,p_monthly_limit\)/);
+  assert.match(migration, /p_bypass_limit/);
+});
+
+test("template gallery catalogue has unique IDs and complete display metadata", () => {
+  const entries = JSON.parse(read("templates/templates.json"));
+  assert.ok(entries.length >= 1);
+  const ids = entries.map(entry => entry.id);
+  assert.equal(new Set(ids).size, ids.length, "template IDs must be unique");
+  for (const entry of entries) {
+    assert.ok(entry.id && entry.name && entry.type, "every gallery entry needs an ID, name and type");
+  }
+});
