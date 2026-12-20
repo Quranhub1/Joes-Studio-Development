@@ -609,6 +609,26 @@
       this.cleanupPreview();
     },
 
+    async uploadSharedAsset(file, kind) {
+      if (!file) return null;
+      const token = window.JoesStudioMonetization?.getAccessToken?.();
+      if (!token) throw new Error("Sign in before adding items to the shared library.");
+      const ext = (file.name.match(/\.([a-z0-9]+)$/i) || [,""])[1].toLowerCase();
+      const isLogo = kind === "logo";
+      const allowed = isLogo ? ["png","jpg","jpeg","webp","svg"] : ["html","htm","json","paper"];
+      if (!allowed.includes(ext)) throw new Error("Unsupported " + kind + " file type.");
+      const safeName = String(file.name).normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,140) || (isLogo ? "shared-logo" : "shared-template");
+      const { upload } = await import("https://esm.sh/@vercel/blob@2.9.0/client");
+      const result = await upload("assets/" + (isLogo ? "logos/" : "templates/") + safeName, file, {
+        access: "public", handleUploadUrl: "/api/assets-upload",
+        headers: { Authorization: "Bearer " + token },
+        clientPayload: JSON.stringify({ category: isLogo ? "Logos & Branding" : "Official Documents" }),
+        contentType: file.type || undefined, multipart: file.size > 4 * 1024 * 1024
+      });
+      window.dispatchEvent(new CustomEvent("joes-studio-shared-assets-updated"));
+      return result;
+    },
+
     async loadExistingLogoOptions() {
       const select = document.getElementById("studentBatchExistingLogo");
       const button = document.getElementById("studentBatchLoadExistingLogo");
@@ -616,10 +636,14 @@
       if (!this.state.existingLogosLoaded) {
         select.innerHTML = '<option value="">Loading existing logos…</option>';
         try {
-          const response = await fetch("./templates/templates.json", { cache: "no-cache" });
-          if (!response.ok) throw new Error("Logo library HTTP " + response.status);
-          const catalog = await response.json();
-          this.state.existingLogos = (Array.isArray(catalog) ? catalog : []).filter(item =>
+          const [catalogResponse, sharedResponse] = await Promise.all([
+            fetch("./templates/templates.json", { cache: "no-cache" }),
+            fetch("/api/assets", { cache: "no-store" }).catch(() => null)
+          ]);
+          if (!catalogResponse.ok) throw new Error("Logo library HTTP " + catalogResponse.status);
+          const catalog = await catalogResponse.json();
+          const shared = sharedResponse?.ok ? (await sharedResponse.json()).items || [] : [];
+          this.state.existingLogos = [...shared, ...(Array.isArray(catalog) ? catalog : [])].filter(item =>
             item && item.type === "logo-asset" && (item.src || item.thumbnail)
           );
           this.state.existingLogosLoaded = true;
@@ -682,11 +706,15 @@
       if (!this.state.existingTemplatesLoaded) {
         select.innerHTML = '<option value="">Loading existing templates…</option>';
         try {
-          const response = await fetch("./templates/templates.json", { cache: "no-cache" });
-          if (!response.ok) throw new Error("Template library HTTP " + response.status);
-          const catalog = await response.json();
-          this.state.existingTemplates = (Array.isArray(catalog) ? catalog : []).filter(item =>
-            item && item.url && /\.html?$/i.test(item.url) &&
+          const [catalogResponse, sharedResponse] = await Promise.all([
+            fetch("./templates/templates.json", { cache: "no-cache" }),
+            fetch("/api/assets", { cache: "no-store" }).catch(() => null)
+          ]);
+          if (!catalogResponse.ok) throw new Error("Template library HTTP " + catalogResponse.status);
+          const catalog = await catalogResponse.json();
+          const shared = sharedResponse?.ok ? (await sharedResponse.json()).items || [] : [];
+          this.state.existingTemplates = [...shared, ...(Array.isArray(catalog) ? catalog : [])].filter(item =>
+            item && item.url && /\.(?:html?|json|paper)(?:[?#].*)?$/i.test(item.url) &&
             ["html-template", "template"].includes(item.type)
           );
           this.state.existingTemplatesLoaded = true;
@@ -718,14 +746,15 @@
       if (button) { button.disabled = true; button.innerHTML = '<i class="ph ph-spinner animate-spin mr-1"></i> Loading…'; }
       try {
         const url = new URL(item.url, window.location.href);
-        if (url.origin !== window.location.origin || !/^\/templates\/[a-z0-9_ %.-]+\.html?$/i.test(url.pathname)) {
-          throw new Error("This template URL is not an allowed repository HTML path.");
-        }
+        const repositoryTemplate = url.origin === window.location.origin && /^\/templates\/[a-z0-9_ %.-]+\.(?:html?|json|paper)$/i.test(url.pathname);
+        const sharedTemplate = /^([a-z0-9-]+\.)*blob\.vercel-storage\.com$/i.test(url.hostname) && /^\/assets\/templates\//i.test(url.pathname);
+        if (!repositoryTemplate && !sharedTemplate) throw new Error("This template URL is not an allowed Joes Studio template.");
+        if (!/\.(?:html?|json|paper)$/i.test(url.pathname)) throw new Error("Unsupported template file type.");
         const response = await fetch(url.href, { cache: "no-cache" });
         if (!response.ok) throw new Error("Template file HTTP " + response.status);
         const content = await response.text();
         await this.loadTemplate({
-          name: (item.name || "Selected template") + (url.pathname.match(/\.html?$/i)?.[0] || ".html"),
+          name: (item.name || "Selected template").replace(/\.(?:html?|json|paper)$/i, "") + (url.pathname.match(/\.(?:html?|json|paper)$/i)?.[0] || ".html"),
           text: async () => content
         });
       } catch (error) {
@@ -2745,10 +2774,24 @@
       if (button) button.disabled = !e.target.value;
     });
     document.getElementById("studentBatchLoadExistingTemplate")?.addEventListener("click", () => Batch.loadExistingTemplate());
-    document.getElementById("studentBatchTemplateInput")?.addEventListener("change", e => Batch.loadTemplate(e.target.files[0]));
+    document.getElementById("studentBatchTemplateInput")?.addEventListener("change", async e => {
+      const file = e.target.files?.[0]; if (!file) return;
+      await Batch.loadTemplate(file);
+      if (Batch.state.templateFile === file) {
+        try { await Batch.uploadSharedAsset(file, "template"); Batch.notify("Template saved to the shared Joes Studio library."); }
+        catch (error) { Batch.notify("Template loaded, but shared saving failed: " + error.message, "error"); }
+      }
+    });
     document.getElementById("studentBatchExcelInput")?.addEventListener("change", e => Batch.loadExcel(e.target.files[0]));
     document.getElementById("studentBatchPhotoInput")?.addEventListener("change", e => Batch.loadPhotos(e.target.files));
-    document.getElementById("studentBatchBadgeInput")?.addEventListener("change", e => Batch.loadBadge(e.target.files?.[0]));
+    document.getElementById("studentBatchBadgeInput")?.addEventListener("change", async e => {
+      const file = e.target.files?.[0]; if (!file) return;
+      await Batch.loadBadge(file);
+      if (Batch.state.badgeFile === file && Batch.state.badgeDataUrl) {
+        try { await Batch.uploadSharedAsset(file, "logo"); Batch.notify("Logo saved to the shared Joes Studio library."); }
+        catch (error) { Batch.notify("Logo loaded for this batch, but shared saving failed: " + error.message, "error"); }
+      }
+    });
     document.getElementById("studentBatchOrientation")?.addEventListener("change", e => { Batch.state.orientation = e.target.value; Batch.refresh(); });
     document.getElementById("studentBatchCardsPerPage")?.addEventListener("input", e => { Batch.state.cardsPerPage = Math.max(1, Number(e.target.value) || 1); Batch.refresh(); });
     document.getElementById("studentBatchResolution")?.addEventListener("change", e => { Batch.state.resolution = Number(e.target.value) || 300; Batch.refresh(); });
