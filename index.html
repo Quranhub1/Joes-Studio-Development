@@ -10150,7 +10150,7 @@
         
         templates: {
           data: [],
-          activeCategory: "Certificates",
+          activeCategory: "All",
           searchTerm: "",
 
           init: async function () {
@@ -10280,7 +10280,8 @@
               type.textContent = item.type === "logo-asset" ? "Official logo asset" :
                 item.type === "logo-upload" ? "Your own logo" :
                 item.type === "blank" ? "Blank canvas" :
-                item.type === "svg-template" ? "Original SVG artwork" : (item.category || "Template");
+                item.type === "svg-template" ? "Original SVG artwork" :
+                item.type === "html-template" ? "Printable HTML card" : (item.category || "Template");
               preview.appendChild(type);
 
               const title = document.createElement("h3");
@@ -10293,7 +10294,8 @@
               action.className = "mt-auto pt-1 text-[11px] font-semibold text-blue-700";
               action.textContent = item.type === "logo-asset" ? "Insert into current canvas →" :
                 item.type === "logo-upload" ? (uploadedLogo && uploadedLogo.dataUrl ? "✓ Uploaded — click to insert →" : "Choose an image →") :
-                item.type === "blank" ? "Start designing →" : "Open editable template →";
+                item.type === "blank" ? "Start designing →" :
+                item.type === "html-template" ? "Open printable HTML template ↗" : "Open editable template →";
               if (item.type === "logo-upload" && uploadedLogo && uploadedLogo.dataUrl) {
                 const uploadedState = document.createElement("p");
                 uploadedState.className = "text-[10px] font-semibold text-emerald-700";
@@ -10351,6 +10353,10 @@
               } else {
                 this.uploadLogoAsset();
               }
+              return;
+            }
+            if (item.type === "html-template") {
+              window.open(item.url, "_blank", "noopener,noreferrer");
               return;
             }
             if (item.type === "svg-template") {
