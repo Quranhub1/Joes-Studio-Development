@@ -213,8 +213,6 @@
               this.state.enhancedPhotoCacheBytes = Math.max(0, this.state.enhancedPhotoCacheBytes - (oldest?.bytes || 0));
             }
           }
-          const report=window.JoesStudentPhotoEnhancer?.lastReport;
-          if(report&&options.row)this.recordPhotoQualityReport(options.row,options.field||"photo",report);
           const reportNode=document.getElementById("studentBatchPhotoQualityReport");
           if(reportNode&&report){reportNode.textContent="Latest portrait: "+(report.sourceWidth||report.width)+" × "+(report.sourceHeight||report.height)+" px · "+(report.warnings.length?report.warnings.length+" quality flag(s)":"no automatic flags")+". See batch review below.";}
           return out;
