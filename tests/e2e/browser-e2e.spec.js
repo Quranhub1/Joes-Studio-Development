@@ -108,10 +108,6 @@ test("browser: institutional workspace, role management and real PDF card genera
  const pdfBytes=fs.readFileSync(pdfPath);
  assert.equal(pdfBytes.subarray(0,5).toString(),"%PDF-");
  assert.ok(pdfBytes.length>1500);
- const pdfPath=await download.path();
- const pdfBytes=fs.readFileSync(pdfPath);
- assert.equal(pdfBytes.subarray(0,5).toString(),"%PDF-");
- assert.ok(pdfBytes.length>1500);
  assert.ok(state.batchCalls.includes("consume_batch"));
  assert.ok(state.batchCalls.includes("complete_batch"));
  await page.close();
