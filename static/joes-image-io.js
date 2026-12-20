@@ -82,8 +82,19 @@
       const target = document.createElement("canvas");
       target.width = Math.max(1, Math.round(width * scale));
       target.height = Math.max(1, Math.round(height * scale));
-      const pica = await loadPica();
-      await pica().resize(image, target, { quality: 3, alpha: true, unsharpAmount: 80, unsharpRadius: 0.6, unsharpThreshold: 2 });
+      try {
+        const pica = await loadPica();
+        await pica().resize(image, target, { quality: 3, alpha: true, unsharpAmount: 80, unsharpRadius: 0.6, unsharpThreshold: 2 });
+      } catch (error) {
+        // Older Android browsers or restricted networks can fall back to the
+        // native canvas resampler instead of blocking image import.
+        console.warn("High-quality resampler unavailable; using native canvas.", error);
+        const context = target.getContext("2d");
+        if (!context) throw new Error("This browser cannot resize the selected image.");
+        context.imageSmoothingEnabled = true;
+        context.imageSmoothingQuality = "high";
+        context.drawImage(image, 0, 0, target.width, target.height);
+      }
       const type = /^image\/(?:png|webp)$/i.test(blob.type) ? blob.type : "image/jpeg";
       output = await new Promise((resolve, reject) => target.toBlob(
         value => value ? resolve(value) : reject(new Error("Image resampling failed.")),
