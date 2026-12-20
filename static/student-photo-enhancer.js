@@ -49,37 +49,57 @@
         return mask;
       }catch(error){console.warn("AI face-aware lighting unavailable; using subject-wide automatic lighting.",error);return null;}
     },
-    async makeBackgroundMask(image,w,h,fallbackData){
+    applyManualStrokes(mask,w,h,strokes){
+      if(!Array.isArray(strokes)||!strokes.length)return mask;
+      const side=Math.min(w,h),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+      for(const stroke of strokes){
+        const cx=clamp(Number(stroke.x)||0,0,1)*w,cy=clamp(Number(stroke.y)||0,0,1)*h;
+        const radius=clamp(Number(stroke.radius)||.035,.005,.15)*side;
+        const x0=Math.max(0,Math.floor(cx-radius)),x1=Math.min(w-1,Math.ceil(cx+radius));
+        const y0=Math.max(0,Math.floor(cy-radius)),y1=Math.min(h-1,Math.ceil(cy+radius));
+        const restore=stroke.mode!=="remove";
+        for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+          const distance=Math.hypot(x-cx,y-cy);
+          if(distance>radius)continue;
+          const amount=clamp((radius-distance)/(radius*.22),0,1);
+          const p=y*w+x;
+          mask[p]=restore?mask[p]*(1-amount):mask[p]+(1-mask[p])*amount;
+        }
+      }
+      return mask;
+    },
+    async makeBackgroundMask(image,w,h,fallbackData,manualStrokes){
+      let output;
       try{
         const segmenter=await this.getSegmenter();
-        let result;
-        result=segmenter.segment(image);
-        const mask=result?.categoryMask;
-        const confidence=result?.confidenceMasks?.[1];
+        const result=segmenter.segment(image);
+        const mask=result?.categoryMask,confidence=result?.confidenceMasks?.[1];
         const soft=confidence?.getAsFloat32Array?.();
         const values=soft||mask?.getAsUint8Array?.();
         const mw=soft?confidence.width:mask?.width,mh=soft?confidence.height:mask?.height;
-        if(!values||!mw||!mh||values.length<mw*mh)return this.mask(fallbackData,w,h);
-        const out=new Float32Array(w*h);
-        let coverage=0;
-        for(let y=0;y<h;y++){
-          const sy=(y/(h-1||1))*(mh-1),y0=Math.floor(sy),y1=Math.min(mh-1,y0+1),fy=sy-y0;
-          for(let x=0;x<w;x++){
-            const sx=(x/(w-1||1))*(mw-1),x0=Math.floor(sx),x1=Math.min(mw-1,x0+1),fx=sx-x0;
-            const person=(values[y0*mw+x0]*(1-fx)+values[y0*mw+x1]*fx)*(1-fy)+(values[y1*mw+x0]*(1-fx)+values[y1*mw+x1]*fx)*fy;
-            const p=soft?Math.max(0,Math.min(1,person)):(person>=1?1:0);
-            const softness=Math.max(.35,Math.min(1.6,Number(this.edgeSoftness)||1));
-            const t=Math.max(0,Math.min(1,(p-.5)/(.32/softness)+.5)),alpha=t*t*(3-2*t);
-            out[y*w+x]=1-alpha;coverage+=alpha;
+        if(!values||!mw||!mh||values.length<mw*mh)output=this.mask(fallbackData,w,h);
+        else{
+          output=new Float32Array(w*h);
+          let coverage=0;
+          for(let y=0;y<h;y++){
+            const sy=(y/(h-1||1))*(mh-1),y0=Math.floor(sy),y1=Math.min(mh-1,y0+1),fy=sy-y0;
+            for(let x=0;x<w;x++){
+              const sx=(x/(w-1||1))*(mw-1),x0=Math.floor(sx),x1=Math.min(mw-1,x0+1),fx=sx-x0;
+              const person=(values[y0*mw+x0]*(1-fx)+values[y0*mw+x1]*fx)*(1-fy)+(values[y1*mw+x0]*(1-fx)+values[y1*mw+x1]*fx)*fy;
+              const probability=soft?Math.max(0,Math.min(1,person)):(person>=1?1:0);
+              const softness=Math.max(.35,Math.min(1.6,Number(this.edgeSoftness)||1));
+              const t=Math.max(0,Math.min(1,(probability-.5)/(.32/softness)+.5)),alpha=t*t*(3-2*t);
+              output[y*w+x]=1-alpha;coverage+=alpha;
+            }
           }
+          coverage/=w*h;
+          if(coverage<.02||coverage>.995)output=this.mask(fallbackData,w,h);
         }
-        coverage/=w*h;
-        if(coverage<.02||coverage>.995)return this.mask(fallbackData,w,h);
-        return out;
       }catch(error){
         console.warn("AI portrait segmentation unavailable; using colour-based fallback.",error);
-        return this.mask(fallbackData,w,h);
+        output=this.mask(fallbackData,w,h);
       }
+      return this.applyManualStrokes(output,w,h,manualStrokes);
     },
     async process(src,opt={}){
       this.edgeSoftness=Math.max(.35,Math.min(1.6,Number(opt.edgeSoftness)||1));
@@ -91,7 +111,7 @@
       const w=Math.max(1,Math.round((im.naturalWidth||im.width)*scale)),h=Math.max(1,Math.round((im.naturalHeight||im.height)*scale));
       const c=document.createElement("canvas");c.width=w;c.height=h;
       const ctx=c.getContext("2d",{willReadFrequently:true});ctx.drawImage(im,0,0,w,h);
-      const srcData=ctx.getImageData(0,0,w,h),mask=await this.makeBackgroundMask(im,w,h,srcData.data),faceMask=await this.makeFaceMask(im,w,h);
+      const srcData=ctx.getImageData(0,0,w,h),mask=await this.makeBackgroundMask(im,w,h,srcData.data,opt.manualStrokes),faceMask=await this.makeFaceMask(im,w,h);
       const stats=this.stats(srcData.data,w,h,mask,faceMask);
       const auto=opt.auto===false ? {exposure:0,shadows:0,deepShadows:0,gamma:1,complexionLift:0,faceLift:0,highlights:0,contrast:1,saturation:1,temperature:0,sharpness:0} : this.calculate(stats,String(opt.strength||"natural").toLowerCase());
       const m=opt.manual||{};
