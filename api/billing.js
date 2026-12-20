@@ -5,8 +5,8 @@ module.exports=async function(req,res){
  if(!L.configured())return L.json(res,503,{error:"Billing is not configured yet. Add the Supabase environment variables to the development deployment."});
  try{
   const b=L.bodyOf(req),action=String(b.action||""),{user,isAdmin}=await L.requireUser(req);await L.ensureProfile(user);
-  if(action==="status"){const[s,u]=await Promise.all([L.subscriptionFor(user.id),L.usageFor(user.id)]);return L.json(res,200,L.publicStatus(user,isAdmin,s,u));}
-  if(!isAdmin&&!["request_payment","payment_history","complete_batch","release_batch"].includes(action)){const current=await L.subscriptionFor(user.id);if(current.plan!=="free"&&(current.status!=="active"||!current.expires_at||new Date(current.expires_at).getTime()<=Date.now()))return L.json(res,403,{error:"Your subscription has expired. Renew your plan and wait for administrator approval to unlock workspace tools."});}
+  if(action==="status"){const access=await L.effectiveAccessFor(user.id,user.email),[u,pending]=await Promise.all([L.usageFor(access.quotaUserId),L.pendingTeamInvitations(user.email)]);const status=L.publicStatus(user,isAdmin,access.subscription,u);status.team=access.team;status.team_invitations=pending;return L.json(res,200,status);}
+  if(!isAdmin&&!["request_payment","payment_history","complete_batch","release_batch"].includes(action)){const current=(await L.effectiveAccessFor(user.id,user.email)).subscription;if(current.plan!=="free"&&(current.status!=="active"||!current.expires_at||new Date(current.expires_at).getTime()<=Date.now()))return L.json(res,403,{error:"Your subscription has expired. Renew your plan and wait for administrator approval to unlock workspace tools."});}
   if(action==="request_payment"){
    const p=L.planInfo(String(b.plan||""));if(!p)return L.json(res,400,{error:"Choose a valid plan."});
    const reference=String(b.payment_reference||"").trim().slice(0,120);if(!reference)return L.json(res,400,{error:"Enter the mobile-money transaction/reference ID after sending payment."});
@@ -17,16 +17,26 @@ module.exports=async function(req,res){
    return L.json(res,200,{request:rows?.[0]||null,message:"Payment request submitted. Your plan remains locked until the administrator approves it."});
   }
   if(action==="consume_batch"){
-   const s=await L.subscriptionFor(user.id),ent=L.entitlementFor(s,isAdmin);
-   const result=await L.db("rpc/reserve_batch_action_v3",{method:"POST",body:{p_user_id:user.id,p_included_limit:ent.included_batch_actions,p_bypass_limit:!!isAdmin}});
-   if(result?.allowed===false)return L.json(res,402,{error:"Your included monthly batch allowance is used. Purchase an optional credit pack or upgrade your plan."});
-   return L.json(res,200,{ok:true,reservation_id:result.reservation_id,usage:result});
+   const access=await L.effectiveAccessFor(user.id,user.email),ent=L.entitlementFor(access.subscription,isAdmin);
+   if(!ent.active)return L.json(res,403,{error:"An active subscription is required to generate or print batches."});
+   if(access.team&&!access.team.active)return L.json(res,403,{error:"The institution subscription has expired. Contact the institution owner to renew it."});
+   if(access.team&&!L.canGenerateForRole(access.role))return L.json(res,403,{error:"Your institution team role is view-only. Ask an institution administrator for Editor access."});
+   const quotaUserId=access.quotaUserId||user.id;
+   const result=await L.db("rpc/reserve_batch_action_v3",{method:"POST",body:{p_user_id:quotaUserId,p_included_limit:ent.included_batch_actions,p_bypass_limit:!!isAdmin}});
+   if(result?.allowed===false)return L.json(res,402,{error:"Your institution's included monthly batch allowance is used. Purchase optional credits or upgrade your plan."});
+   if(access.team&&quotaUserId!==user.id)await L.db("institution_team_batch_reservations",{method:"POST",body:{reservation_id:result.reservation_id,actor_id:user.id,owner_id:quotaUserId}});
+   return L.json(res,200,{ok:true,reservation_id:result.reservation_id,usage:result,shared_team_quota:!!access.team});
   }
   if(action==="complete_batch"||action==="release_batch"){
    const reservationId=String(b.reservation_id||"").trim();
    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(reservationId))return L.json(res,400,{error:"Invalid batch reservation."});
+   const mappings=await L.db("institution_team_batch_reservations?reservation_id=eq."+encodeURIComponent(reservationId)+"&select=actor_id,owner_id");
+   const mapping=Array.isArray(mappings)?mappings[0]:null;
+   if(mapping&&mapping.actor_id!==user.id)return L.json(res,403,{error:"This batch reservation belongs to another team member."});
+   const quotaUserId=mapping?.owner_id||user.id;
    const rpc=action==="complete_batch"?"complete_batch_action_v3":"release_batch_action_v3";
-   const result=await L.db("rpc/"+rpc,{method:"POST",body:{p_user_id:user.id,p_reservation_id:reservationId}});
+   const result=await L.db("rpc/"+rpc,{method:"POST",body:{p_user_id:quotaUserId,p_reservation_id:reservationId}});
+   if(mapping)await L.db("institution_team_batch_reservations?reservation_id=eq."+encodeURIComponent(reservationId),{method:"DELETE",prefer:"return=minimal"});
    return L.json(res,200,{ok:true,result});
   }
   if(action==="request_credits"){
@@ -81,7 +91,9 @@ module.exports=async function(req,res){
   }
   if(action==="set_feature"){
    const feature=String(b.feature||"");if(!["custom_templates_enabled","custom_watermark_enabled"].includes(feature))return L.json(res,400,{error:"Unknown feature."});
-   const s=await L.subscriptionFor(user.id),ent=L.entitlementFor(s,isAdmin);if(!ent[feature==="custom_templates_enabled"?"custom_templates":"custom_watermark"])return L.json(res,403,{error:"This feature requires an active paid plan."});
+   const access=await L.effectiveAccessFor(user.id,user.email),ent=L.entitlementFor(access.subscription,isAdmin);
+   if(access.team)return L.json(res,403,{error:"Institution team members inherit their institution's premium settings; only the institution owner can change account-level options."});
+   if(!ent[feature==="custom_templates_enabled"?"custom_templates":"custom_watermark"])return L.json(res,403,{error:"This feature requires an active paid plan."});
    if(!isAdmin)await L.db("subscriptions?user_id=eq."+encodeURIComponent(user.id),{method:"PATCH",body:{[feature]:Boolean(b.enabled),updated_at:new Date().toISOString()}});
    return L.json(res,200,{ok:true,feature,enabled:Boolean(b.enabled)});
   }
@@ -93,9 +105,10 @@ module.exports=async function(req,res){
   if(action==="authorize_feature"){
    const feature=String(b.feature||""),allowedFeatures=["custom_templates","custom_watermark","white_background","custom_background","bulk_tools"];
    if(!allowedFeatures.includes(feature))return L.json(res,400,{error:"Unknown premium feature."});
-   const sub=await L.subscriptionFor(user.id),ent=L.entitlementFor(sub,isAdmin),setting=feature==="custom_templates"?sub.custom_templates_enabled:feature==="custom_watermark"?sub.custom_watermark_enabled:true;
+   const access=await L.effectiveAccessFor(user.id,user.email),sub=access.subscription,ent=L.entitlementFor(sub,isAdmin),setting=feature==="custom_templates"?sub.custom_templates_enabled:feature==="custom_watermark"?sub.custom_watermark_enabled:true;
+   if(access.team&&!L.canGenerateForRole(access.role))return L.json(res,403,{error:"Your institution team role is view-only. Ask an administrator for Editor access."});
    if(!ent[feature]||(!isAdmin&&setting===false))return L.json(res,403,{error:"This feature is not included in your active plan. Upgrade in Account & Plans to unlock it."});
-   return L.json(res,200,{allowed:true,feature,plan:ent.plan});
+   return L.json(res,200,{allowed:true,feature,plan:ent.plan,team_role:access.role||null});
   }
   if(action==="admin_analytics"){
    if(!isAdmin)return L.json(res,403,{error:"Administrator access required."});
