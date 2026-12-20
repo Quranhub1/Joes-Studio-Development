@@ -2546,6 +2546,30 @@
       .replace(/'/g, "&#39;");
   }
 
+  window.addEventListener("message", async (event) => {
+    if (event.origin !== window.location.origin) return;
+    const data = event.data || {};
+    if (data.type !== "JOES_STUDIO_LOAD_BATCH_TEMPLATE") return;
+    const url = String(data.url || "");
+    const name = String(data.name || "Selected template");
+    if (!/^(\.\/|\/)?templates\/[a-z0-9_ %.-]+\.(html?|json|paper)$/i.test(url)) {
+      Batch.notify("That template path is not allowed.", "error");
+      return;
+    }
+    try {
+      Batch.open();
+      Batch.showLoading("Loading " + name + "...");
+      const response = await fetch(url, { cache: "no-cache" });
+      if (!response.ok) throw new Error("Template file HTTP " + response.status);
+      const content = await response.text();
+      await Batch.loadTemplate({ name: name + (url.match(/\.(html?|json|paper)$/i)?.[0] || ""), text: async () => content });
+      Batch.hideLoading();
+    } catch (error) {
+      Batch.hideLoading();
+      console.error("Template handoff failed", error);
+      Batch.notify("Could not load " + name + ": " + (error.message || ""), "error");
+    }
+  });
   window.JoesStudentBatch = Batch;
   window.addEventListener("load", () => {
     document.getElementById("studentBatchGenerate")?.addEventListener("click", event => {
