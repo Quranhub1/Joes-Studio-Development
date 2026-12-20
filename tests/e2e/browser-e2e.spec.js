@@ -133,7 +133,9 @@ test("browser: individual Photo Studio applies per-student edits without replaci
  });
  await page.locator("#joesIndividualPhotoStudio").waitFor({state:"visible"});
  await page.getByText(/Automatic processing complete/).waitFor();
- await page.locator("#joesIndividualPhotoStudio").getByRole("button",{name:"Apply to card"}).click({force:true});
+ await page.locator("#joesIndividualPhotoStudio [data-photo-apply]").click({force:true});
+ await page.waitForTimeout(100);
+ console.log("Photo Studio apply debug",await page.evaluate(()=>({status:document.querySelector("#joesIndividualPhotoStudio p")?.textContent,started:document.getElementById("joesIndividualPhotoStudio")?.dataset.applyStarted,hasProcessed:document.getElementById("joesIndividualPhotoStudio")?.dataset.hasProcessed,busy:document.getElementById("joesIndividualPhotoStudio")?.dataset.renderBusy,keys:Object.keys(window.__photoStudioTestRow?.__photoOverrides||{})})));
  await page.waitForFunction(()=>Object.keys(window.__photoStudioTestRow?.__photoOverrides||{}).length>0);
  const result=await page.evaluate(()=>({
   override:Object.values(window.__photoStudioTestRow.__photoOverrides)[0],
