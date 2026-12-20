@@ -349,7 +349,7 @@
     const uploaded=(shared.items||[]).filter(item=>item && item.url && ["template","html-template"].includes(item.type));
     items=[...uploaded,...data.filter(item=>item && item.url && ["template","html-template"].includes(item.type))];
     select.innerHTML='<option value="">Select a template…</option>';
-    items.forEach((item,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=(item.sharedUpload?"LATEST • ":"")+item.name+" — "+(item.category||"Template");select.appendChild(option);});
+    items.forEach((item,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=(item.sharedUpload && index===0?"LATEST • ":"")+item.name+" — "+(item.category||"Template");select.appendChild(option);});
     status.textContent=items.length+" templates available, including shared uploads. Select a design, load it into the batch generator, or download its matching Excel field guide.";
   }).catch(error=>{select.innerHTML='<option value="">Could not load templates</option>';status.textContent=error.message;});
   select.addEventListener("change",()=>{
