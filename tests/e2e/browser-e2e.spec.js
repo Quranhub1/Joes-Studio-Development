@@ -21,8 +21,13 @@ async function mockApi(page,status=activeStatus){
   try{body=route.request().postDataJSON()||{};}catch(_){}
   if(path==="/api/auth"&&url.searchParams.get("action")==="me")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(status)});
   if(path==="/api/team"){
-   if(body.action==="workspace")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({team:{id:"team-1",name:"Test Institution",owner_id:"institution-owner",owner_email:"owner@example.org",role:"owner",is_owner:true,active:true,expires_at:activeStatus.subscription.expires_at},members:state.members,invitations:state.invited,pending_invitations:[],seats_used:2+state.invited.length,seat_limit:25,can_invite:true,can_manage:true})});
+   if(body.action==="workspace"){
+    if(status.user.id==="invitee-user"&&!status.team)return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({team:null,members:[],invitations:[],pending_invitations:status.team_invitations,seats_used:0,seat_limit:25})});
+    const team=status.team||{id:"team-1",name:"Test Institution",owner_id:"institution-owner",owner_email:"owner@example.org",role:"owner",is_owner:true,active:true,expires_at:activeStatus.subscription.expires_at};
+    return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({team,members:status.user.id==="invitee-user"?[]:state.members,invitations:state.invited,pending_invitations:status.team_invitations||[],seats_used:2+state.invited.length,seat_limit:25,can_invite:team.role==="owner"||team.role==="admin",can_manage:team.role==="owner"})});
+   }
    if(body.action==="invite"){state.invited.push({id:"invite-1",email:body.email,role:body.role,status:"pending",expires_at:"2026-12-28T00:00:00Z"});return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,invitation:state.invited.at(-1),delivery:"sent",message:"Invitation email sent."})});}
+   if(body.action==="accept"){status.team={id:"team-1",name:"Test Institution",owner_id:"institution-owner",owner_email:"owner@example.org",role:"editor",is_owner:false,active:true,expires_at:activeStatus.subscription.expires_at};status.team_invitations=[];return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,message:"You have joined the institution team."})});}
    if(body.action==="update_role"){state.roles.push(body);state.members=state.members.map(m=>m.id===body.member_id?{...m,role:body.role}:m);return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,message:"Team role updated."})});}
    if(body.action==="remove_member"){state.members=state.members.filter(m=>m.id!==body.member_id);return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,message:"Member removed."})});}
    if(body.action==="revoke_invitation")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,message:"Invitation revoked."})});
@@ -63,6 +68,19 @@ test("browser: institutional workspace, role management and real PDF card genera
  await page.locator("#jsmNoticeOverlay button").click();
  assert.equal(state.invited.length,1);
  assert.equal(state.invited[0].email,"new.staff@example.org");
+ const inviteeStatus={...activeStatus,user:{id:"invitee-user",email:"new.staff@example.org",phone:null},subscription:{user_id:"invitee-user",plan:"free",status:"active",starts_at:null,expires_at:null},entitlements:{...activeStatus.entitlements,plan:"free",active:false,custom_templates:false,custom_watermark:false},team:null,team_invitations:[state.invited[0]]};
+ const inviteePage=await browser.newPage();
+ await inviteePage.addInitScript(()=>sessionStorage.setItem("joesStudioSession",JSON.stringify({access_token:"invitee-token",refresh_token:"invitee-refresh",expires_at:1890000000,token_type:"bearer"})));
+ await mockApi(inviteePage,inviteeStatus);
+ await inviteePage.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded"});
+ await inviteePage.locator("#jsmOpen").waitFor({state:"visible"});
+ await inviteePage.locator("#jsmOpen").click();
+ await inviteePage.getByRole("button",{name:"Accept invitation"}).waitFor();
+ await inviteePage.getByRole("button",{name:"Accept invitation"}).click();
+ await inviteePage.getByText("You have joined the institution team.",{exact:true}).waitFor();
+ assert.equal(inviteeStatus.team.role,"editor");
+ await inviteePage.locator("#jsmNoticeOverlay button").click();
+ await inviteePage.close();
  const roleSelect=page.locator('[data-team-role="member-1"]');
  await roleSelect.selectOption("viewer");
  await page.locator('[data-jsm="team-save-role"]').click();
