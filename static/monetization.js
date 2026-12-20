@@ -109,7 +109,7 @@ async function renderTeamWorkspace(){
    const row=make("div",{class:"jsm-admin-user"});row.append(make("strong",{},m.email||"Team member"),make("p",{class:"muted"},"Joined "+(m.joined_at?new Date(m.joined_at).toLocaleDateString():"—")));
    if(d.can_manage){
     const controls=make("div",{class:"row"}),select=make("select",{"aria-label":"Role for "+m.email,"data-team-role":m.id});
-    [["admin","Administrator"],["editor","Editor"],["viewer","Viewer"]].forEach(([v,l])=>select.append(make("option",{value:v,selected:String(m.role)===v},l)));
+    [["admin","Administrator"],["editor","Editor"],["viewer","Viewer"]].forEach(([v,l])=>select.append(make("option",{value:v},l)));select.value=String(m.role||"editor");
     controls.append(select,make("button",{"data-jsm":"team-save-role","data-id":m.id,type:"button"},"Save role"),make("button",{class:"danger","data-jsm":"team-remove","data-id":m.id,type:"button"},"Remove"));
     row.append(controls);
    }else row.append(make("span",{class:"pill"},String(m.role).toUpperCase()));
