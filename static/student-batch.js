@@ -1975,14 +1975,16 @@
         const idAttr = String(img.id || "");
         const classAttr = String(img.className || "");
         const boundField = img.getAttribute("data-bind") || img.getAttribute("data-field") || bindSrc || "";
-        const badgeField = boundField || idAttr || "logo";
-        const photoMatch = srcAttr.match(/{{\s*([^{}]+?)\s*}}/);
-        const photoField = photoMatch?.[1]?.trim() || boundField || "photo";
+        const badgeField = boundField || idAttr || classAttr;
+        const photoMatch = srcAttr.match(/{{\\s*([^{}]+?)\\s*}}/);
+        const photoField = photoMatch?.[1]?.trim() || boundField || idAttr || classAttr || "photo";
 
-        const isBadge = this.isBadgeField(badgeField) ||
+        // Unlabelled images are not automatically logos. This prevents the
+        // uploaded school logo replacing every portrait or decorative image.
+        const isBadge = (!!badgeField && this.isBadgeField(badgeField)) ||
           this.isBadgeField(idAttr) ||
           this.isBadgeField(classAttr) ||
-          /badge|logo/i.test(srcAttr);
+          /badge|logo|crest|emblem|seal/i.test(srcAttr);
 
         const isPhoto = this.isStudentPhotoField(photoField) ||
           this.isStudentPhotoField(idAttr) ||
@@ -2368,7 +2370,13 @@
       const host = document.getElementById("studentBatchPrintPreview");
       if (!host || this.state.templateMode !== "html" || !this.state.htmlText) {
         if (this._previewTimer) clearTimeout(this._previewTimer);
-        if (host) host.innerHTML = "";
+        if (host) {
+          host.innerHTML = this.state.templateMode === "paper"
+            ? '<div class="p-4 text-sm text-amber-700 text-center">This is an editable canvas template, not a batch-print HTML template. Select an HTML card template to populate it from Excel.</div>'
+            : "";
+        }
+        const status = document.getElementById("studentBatchPreviewStatus");
+        if (status && this.state.templateMode === "paper") status.textContent = "Canvas template selected • batch printing requires an HTML card template";
         return;
       }
 
