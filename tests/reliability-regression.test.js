@@ -74,12 +74,22 @@ test("card PDF downloads use a separate atomic two-per-month Free quota", () => 
   assert.match(migration, /p_bypass_limit/);
 });
 
-test("SVG template loader validates the XML root instead of a whitespace-sensitive regex", () => {
+test("SVG template loader normalizes exported SVG wrappers and validates the XML root", () => {
   const html = read("index.html");
-  assert.match(html, /parseFromString\(svgText\.replace\(\/\^\\uFEFF\//);
+  assert.match(html, /replace\(\/\^\\uFEFF\//);
+  assert.match(html, /replace\(\/\^<\\\?xml/);
+  assert.match(html, /replace\(\/<!DOCTYPE\[\\s\\S\]/);
   assert.match(html, /svgRoot\.localName\?\.toLowerCase\(\) !== "svg"/);
-  assert.match(html, /svgDocument\.querySelector\("parsererror"\)/);
-  assert.doesNotMatch(html, /<svg\[\\\\s>\]/);
+  assert.match(html, /getElementsByTagName\("parsererror"\)/);
+  assert.match(html, /new XMLSerializer\(\)\.serializeToString\(svgRoot\)/);
+});
+
+test("batch logo binding does not classify every unlabelled image as a logo", () => {
+  const batch = read("static/student-batch.js");
+  assert.match(batch, /const badgeField = boundField \|\| idAttr \|\| classAttr/);
+  assert.match(batch, /Unlabelled images are not automatically logos/);
+  assert.match(batch, /badge\|logo\|crest\|emblem\|seal/);
+  assert.match(batch, /batch printing requires an HTML card template/);
 });
 
 test("template gallery catalogue has unique IDs and complete display metadata", () => {
