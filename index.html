@@ -10641,9 +10641,9 @@
               if (!response.ok) throw new Error("SVG template HTTP " + response.status);
               let svgText = await response.text();
               // Normalize common exported-SVG wrappers before strict XML parsing.
-              svgText = String(svgText || "").replace(/^\\uFEFF/, "").trim()
-                .replace(/^<\\?xml[^>]*>\\s*/i, "")
-                .replace(/<!DOCTYPE[\\s\\S]*?>/i, "");
+              svgText = String(svgText || "").replace(/^\uFEFF/, "").trim()
+                .replace(/^<\?xml[^>]*>\s*/i, "")
+                .replace(/<!DOCTYPE[\s\S]*?>/i, "");
               const svgDocument = new DOMParser().parseFromString(svgText, "image/svg+xml");
               const svgRoot = svgDocument.documentElement;
               if (!svgRoot || svgRoot.localName?.toLowerCase() !== "svg" ||
