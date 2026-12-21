@@ -1976,7 +1976,7 @@
         const classAttr = String(img.className || "");
         const boundField = img.getAttribute("data-bind") || img.getAttribute("data-field") || bindSrc || "";
         const badgeField = boundField || idAttr || classAttr;
-        const photoMatch = srcAttr.match(/{{\\s*([^{}]+?)\\s*}}/);
+        const photoMatch = srcAttr.match(/{{\s*([^{}]+?)\s*}}/);
         const photoField = photoMatch?.[1]?.trim() || boundField || idAttr || classAttr || "photo";
 
         // Unlabelled images are not automatically logos. This prevents the
