@@ -92,6 +92,15 @@ test("batch logo binding does not classify every unlabelled image as a logo", ()
   assert.match(batch, /batch printing requires an HTML card template/);
 });
 
+test("batch print defaults to four cards per landscape page", () => {
+  const batch = read("static/student-batch.js");
+  const html = read("index.html");
+  assert.match(batch, /orientation: "landscape"/);
+  assert.match(batch, /cardsPerPage: 4/);
+  assert.match(html, /<option value="landscape" selected>Landscape<\/option>/);
+  assert.match(html, /id="studentBatchCardsPerPage" type="number" min="1" max="40" step="1" value="4"/);
+});
+
 test("template gallery catalogue has unique IDs and complete display metadata", () => {
   const entries = JSON.parse(read("templates/templates.json"));
   assert.ok(entries.length >= 1);
