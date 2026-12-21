@@ -74,6 +74,14 @@ test("card PDF downloads use a separate atomic two-per-month Free quota", () => 
   assert.match(migration, /p_bypass_limit/);
 });
 
+test("SVG template loader validates the XML root instead of a whitespace-sensitive regex", () => {
+  const html = read("index.html");
+  assert.match(html, /parseFromString\(svgText\.replace\(\/\^\\uFEFF\//);
+  assert.match(html, /svgRoot\.localName\?\.toLowerCase\(\) !== "svg"/);
+  assert.match(html, /svgDocument\.querySelector\("parsererror"\)/);
+  assert.doesNotMatch(html, /<svg\[\\\\s>\]/);
+});
+
 test("template gallery catalogue has unique IDs and complete display metadata", () => {
   const entries = JSON.parse(read("templates/templates.json"));
   assert.ok(entries.length >= 1);
