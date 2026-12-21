@@ -10639,12 +10639,21 @@
               await App.dataSource.close();
               const response = await fetch(item.url, { cache: "no-cache" });
               if (!response.ok) throw new Error("SVG template HTTP " + response.status);
-              const svgText = await response.text();
-              const svgDocument = new DOMParser().parseFromString(svgText.replace(/^\\uFEFF/, ""), "image/svg+xml");
+              let svgText = await response.text();
+              // Normalize common exported-SVG wrappers before strict XML parsing.
+              svgText = String(svgText || "").replace(/^\\uFEFF/, "").trim()
+                .replace(/^<\\?xml[^>]*>\\s*/i, "")
+                .replace(/<!DOCTYPE[\\s\\S]*?>/i, "");
+              const svgDocument = new DOMParser().parseFromString(svgText, "image/svg+xml");
               const svgRoot = svgDocument.documentElement;
-              if (!svgRoot || svgRoot.localName?.toLowerCase() !== "svg" || svgDocument.querySelector("parsererror")) {
-                throw new Error("The bundled file is not a valid SVG document.");
+              if (!svgRoot || svgRoot.localName?.toLowerCase() !== "svg" ||
+                  svgRoot.namespaceURI !== "http://www.w3.org/2000/svg" ||
+                  svgDocument.getElementsByTagName("parsererror").length) {
+                throw new Error("The bundled artwork is not well-formed SVG/XML. Use its HTML version for batch printing if available.");
               }
+              // Keep vector geometry and styling, but remove active embedded content.
+              svgRoot.querySelectorAll("script,foreignObject,iframe,object,embed").forEach(node => node.remove());
+              svgText = new XMLSerializer().serializeToString(svgRoot);
 
               // Use the normal blank-page setup, then import the downloaded SVG as
               // editable Fabric vector artwork. Text that the source converted to
