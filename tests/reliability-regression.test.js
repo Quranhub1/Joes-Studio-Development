@@ -167,5 +167,5 @@ test("batch photo review provides before-and-after previews and per-student repl
   assert.match(batch, /Original/);
   assert.match(batch, /Enhanced/);
   assert.match(batch, /choosePhotoReplacement/);
-  assert.match(batch, /row\\.__photoOverrides\\[item\\.field\\] = dataUrl/);
+  assert.match(batch, /row\.__photoOverrides\[item\.field\] = dataUrl/);
 });
