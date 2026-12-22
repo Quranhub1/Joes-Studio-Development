@@ -1,5 +1,12 @@
 const L = require("./_lib");
 
+const BUILT_INS = {
+  "standard-a4-landscape": { sheetSize: "A4", orientation: "landscape", cardsPerPage: 4, resolution: 300 },
+  "dense-a4-landscape": { sheetSize: "A4", orientation: "landscape", cardsPerPage: 8, resolution: 300 },
+  "photo-a4-landscape": { sheetSize: "A4", orientation: "landscape", cardsPerPage: 4, resolution: 600 },
+  "letter-landscape": { sheetSize: "Letter", orientation: "landscape", cardsPerPage: 4, resolution: 300 },
+  "a4-portrait": { sheetSize: "A4", orientation: "portrait", cardsPerPage: 4, resolution: 300 }
+};
 const SHEETS = new Set(["A4", "A3", "A5", "B4", "B5", "Letter", "Legal"]);
 const ORIENTATIONS = new Set(["portrait", "landscape"]);
 const RESOLUTIONS = new Set([150, 200, 300, 600]);
@@ -14,6 +21,11 @@ function cleanSettings(input) {
       !Number.isInteger(cardsPerPage) || cardsPerPage < 1 || cardsPerPage > 40 ||
       !RESOLUTIONS.has(resolution)) return null;
   return { sheetSize, orientation, cardsPerPage, resolution };
+}
+
+function sameSettings(a, b) {
+  return !!a && !!b && a.sheetSize === b.sheetSize && a.orientation === b.orientation &&
+    a.cardsPerPage === b.cardsPerPage && a.resolution === b.resolution;
 }
 
 module.exports = async function (req, res) {
@@ -36,11 +48,6 @@ module.exports = async function (req, res) {
       return L.json(res, 403, { error: "Your institution team role is view-only. Ask an institution administrator for Editor access." });
     }
 
-    const premium = body.premium === true || action === "save_custom";
-    if (premium && !entitlement.active) {
-      return L.json(res, 403, { error: "Advanced export presets and custom presets require an active Pro, Business or Institution plan." });
-    }
-
     if (action === "check") {
       return L.json(res, 200, { allowed: true, premium_allowed: !!entitlement.active, plan: entitlement.plan, team_role: access.role || null });
     }
@@ -48,12 +55,29 @@ module.exports = async function (req, res) {
     if (action === "apply" || action === "save_custom") {
       const settings = cleanSettings(body.settings);
       if (!settings) return L.json(res, 400, { error: "The export preset settings are invalid." });
+
       if (action === "save_custom") {
+        if (!entitlement.active) {
+          return L.json(res, 403, { error: "Saving custom export presets requires an active Pro, Business or Institution plan." });
+        }
         const name = String(body.name || "").trim();
         if (!name || name.length > 48) return L.json(res, 400, { error: "Custom preset names must contain 1 to 48 characters." });
         return L.json(res, 200, { allowed: true, action, name, settings, plan: entitlement.plan });
       }
-      return L.json(res, 200, { allowed: true, action, settings, plan: entitlement.plan });
+
+      const presetId = String(body.preset_id || "");
+      const builtIn = BUILT_INS[presetId];
+      if (!builtIn && presetId !== "custom") {
+        return L.json(res, 400, { error: "Choose a recognized export preset." });
+      }
+      if (builtIn && !sameSettings(settings, builtIn)) {
+        return L.json(res, 400, { error: "The submitted settings do not match this export preset." });
+      }
+      const premium = presetId !== "standard-a4-landscape";
+      if (premium && !entitlement.active) {
+        return L.json(res, 403, { error: "Advanced and custom export presets require an active Pro, Business or Institution plan." });
+      }
+      return L.json(res, 200, { allowed: true, action, preset_id: presetId, settings, plan: entitlement.plan });
     }
 
     return L.json(res, 400, { error: "Unknown export preset action." });
