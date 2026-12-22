@@ -214,7 +214,9 @@ test("export presets preserve the four-card landscape default and enforce premiu
   assert.ok(api.includes("L.entitlementFor(access.subscription, isAdmin)"));
   assert.ok(api.includes("L.canGenerateForRole(access.role)"));
   assert.ok(api.includes('action === "save_custom"'));
-  assert.ok(api.includes("premium && !entitlement.active"));
+  assert.ok(api.includes('presetId !== "standard-a4-landscape"'));
+  assert.ok(api.includes("sameSettings(settings, builtIn)"));
+  assert.ok(!api.includes("body.premium"));
   assert.ok(api.includes("cardsPerPage > 40"));
   assert.ok(presets.includes("Standard A4 · Landscape · 4/page"));
   assert.ok(presets.includes("cardsPerPage: 4, resolution: 300"));
