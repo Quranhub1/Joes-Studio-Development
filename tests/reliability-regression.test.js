@@ -227,3 +227,18 @@ test("export presets preserve the four-card landscape default and enforce premiu
   assert.ok(batch.includes("cardsPerPage: 4"));
   assert.ok(html.includes("export-presets.js"));
 });
+
+
+test("image-processing allowances in the plan comparison match server-enforced monthly quotas", () => {
+  const lib = read("api/_lib.js");
+  const billing = read("api/billing.js");
+  const monetization = read("static/monetization.js");
+  assert.ok(lib.includes("image_processing_limit:20"));
+  assert.ok(lib.includes("image_processing_limit:500"));
+  assert.ok(lib.includes("image_processing_limit:3000"));
+  assert.ok(lib.includes("image_processing_limit:10000"));
+  assert.ok(billing.includes('action==="reserve_image_processing"'));
+  assert.ok(billing.includes("p_monthly_limit:imageLimit"));
+  assert.ok(monetization.includes("Image processing has a separate monthly allowance"));
+  assert.ok(!monetization.includes("not currently assigned a separate numeric image quota"));
+});
