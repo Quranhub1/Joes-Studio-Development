@@ -80,8 +80,8 @@ test("browser: institutional workspace, role management and real PDF card genera
  await inviteePage.addInitScript(()=>sessionStorage.setItem("joesStudioSession",JSON.stringify({access_token:"invitee-token",refresh_token:"invitee-refresh",expires_at:1890000000,token_type:"bearer"})));
  await mockApi(inviteePage,inviteeStatus);
  await inviteePage.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded"});
- const welcomeModal=await inviteePage.locator("#welcomeModal");
- if(await welcomeModal.isVisible()) await await inviteePage.getByRole("button",{name:"Close template library"}).click();
+ const inviteeWelcome=inviteePage.locator("#welcomeModal");
+ if(await inviteeWelcome.isVisible()) await inviteePage.getByRole("button",{name:"Close template library"}).click();
  await inviteePage.waitForFunction(()=>window.JoesStudioMonetization&&window.JoesStudentBatch,{timeout:20000});
  await inviteePage.locator("#jsmAccountFallback").waitFor({state:"visible"});
  await inviteePage.locator("#jsmAccountFallback").click();
@@ -155,8 +155,8 @@ test("browser: Mobile Money request stays pending until administrator approval",
  await userPage.addInitScript(()=>sessionStorage.setItem("joesStudioSession",JSON.stringify({access_token:"free-user-token",refresh_token:"free-user-refresh",expires_at:1890000000,token_type:"bearer"})));
  await mockApi(userPage,freeStatus);
  await userPage.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded"});
- const welcomeModal=await userPage.locator("#welcomeModal");
- if(await welcomeModal.isVisible()) await await userPage.getByRole("button",{name:"Close template library"}).click();
+ const userWelcome=userPage.locator("#welcomeModal");
+ if(await userWelcome.isVisible()) await userPage.getByRole("button",{name:"Close template library"}).click();
  await userPage.locator("#jsmAccountFallback").waitFor({state:"visible"});
  await userPage.locator("#jsmAccountFallback").click();
  await userPage.locator("#jsmPlan").selectOption("institution");
@@ -175,8 +175,8 @@ test("browser: Mobile Money request stays pending until administrator approval",
  await mockApi(adminPage,adminStatus);
  adminPage.on("dialog",dialog=>dialog.accept());
  await adminPage.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded"});
- const welcomeModal=await adminPage.locator("#welcomeModal");
- if(await welcomeModal.isVisible()) await await adminPage.getByRole("button",{name:"Close template library"}).click();
+ const adminWelcome=adminPage.locator("#welcomeModal");
+ if(await adminWelcome.isVisible()) await adminPage.getByRole("button",{name:"Close template library"}).click();
  await adminPage.locator("#jsmAccountFallback").waitFor({state:"visible"});
  await adminPage.locator("#jsmAccountFallback").click();
  await adminPage.getByRole("button",{name:"Refresh payment requests"}).waitFor();
