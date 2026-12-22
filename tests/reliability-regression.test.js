@@ -202,3 +202,26 @@ test("batch photo review provides before-and-after previews and per-student repl
   assert.match(batch, /choosePhotoReplacement/);
   assert.match(batch, /row\.__photoOverrides\[item\.field\] = dataUrl/);
 });
+
+
+test("export presets preserve the four-card landscape default and enforce premium actions on the server", () => {
+  const api = read("api/export-presets.js");
+  const presets = read("static/export-presets.js");
+  const batch = read("static/student-batch.js");
+  const html = read("index.html");
+  assert.match(api, /L\\.requireUser\\(req\\)/);
+  assert.match(api, /L\\.effectiveAccessFor\\(user\\.id, user\\.email\\)/);
+  assert.match(api, /L\\.entitlementFor\\(access\\.subscription, isAdmin\\)/);
+  assert.match(api, /L\\.canGenerateForRole\\(access\\.role\\)/);
+  assert.match(api, /action === "save_custom"/);
+  assert.match(api, /if \\(premium && !entitlement\\.active\\)/);
+  assert.match(api, /cardsPerPage < 1 \\|\\| cardsPerPage > 40/);
+  assert.match(presets, /Standard A4 · Landscape · 4\\/page/);
+  assert.match(presets, /cardsPerPage: 4, resolution: 300/);
+  assert.match(presets, /authorize\\(\\{ action: "apply", premium: preset\\.premium === true/);
+  assert.match(presets, /authorize\\(\\{ action: "save_custom"/);
+  assert.match(presets, /slice\\(0, 8\\)/);
+  assert.match(batch, /orientation: "landscape"/);
+  assert.match(batch, /cardsPerPage: 4/);
+  assert.match(html, /export-presets\\.js/);
+});
