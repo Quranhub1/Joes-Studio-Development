@@ -61,34 +61,46 @@ async function mockApi(page,status=activeStatus){
   return route.fulfill({status:404,contentType:"application/json",body:JSON.stringify({error:"Unmocked API route"})});
  });
 }
-before({timeout:35000},async()=>{
- console.log("[e2e] starting local static server");
- server=spawn(process.execPath,["tests/e2e/server.js"],{cwd:process.cwd(),stdio:["ignore","pipe","pipe"]});
- let stderr="";
- server.stderr.on("data",chunk=>{stderr+=chunk.toString();});
- baseUrl=await new Promise((resolve,reject)=>{
-  let settled=false;
-  const timeout=setTimeout(()=>{if(!settled){settled=true;reject(new Error("Static server did not announce readiness within 10 seconds. "+stderr));}},10000);
-  server.stdout.on("data",chunk=>{
-   const line=chunk.toString();
-   const match=line.match(/Joes Studio E2E server ready at (http:\/\/127\.0\.0\.1:\d+)/);
-   if(match&&!settled){settled=true;clearTimeout(timeout);resolve(match[1]);}
-  });
-  server.once("error",error=>{if(!settled){settled=true;clearTimeout(timeout);reject(error);}});
-  server.once("exit",(code,signal)=>{if(!settled){settled=true;clearTimeout(timeout);reject(new Error("Static server exited before readiness: "+code+"/"+signal+" "+stderr));}});
- });
- console.log("[e2e] static server ready:",baseUrl);
- let launchTimer;
- browser=await Promise.race([
-  chromium.launch({headless:true}),
-  new Promise((_,reject)=>{launchTimer=setTimeout(()=>reject(new Error("Chromium launch timed out after 20 seconds")),20000);})
- ]);
- clearTimeout(launchTimer);
- console.log("[e2e] Chromium launched");
-});
-after(async()=>{if(browser)await browser.close();if(server)server.kill();});
+let setupPromise=null;
+async function ensureBrowser(){
+ if(browser)return;
+ if(!setupPromise){
+  setupPromise=(async()=>{
+   console.log("[e2e] starting local static server");
+   server=spawn(process.execPath,["tests/e2e/server.js"],{cwd:process.cwd(),stdio:["ignore","pipe","pipe"]});
+   let stderr="";
+   server.stderr.on("data",chunk=>{stderr+=chunk.toString();});
+   baseUrl=await new Promise((resolve,reject)=>{
+    let settled=false;
+    const timeout=setTimeout(()=>{if(!settled){settled=true;reject(new Error("Static server did not announce readiness within 10 seconds. "+stderr));}},10000);
+    server.stdout.on("data",chunk=>{
+     const match=chunk.toString().match(/Joes Studio E2E server ready at (http:\/\/127\.0\.0\.1:\d+)/);
+     if(match&&!settled){settled=true;clearTimeout(timeout);resolve(match[1]);}
+    });
+    server.once("error",error=>{if(!settled){settled=true;clearTimeout(timeout);reject(error);}});
+    server.once("exit",(code,signal)=>{if(!settled){settled=true;clearTimeout(timeout);reject(new Error("Static server exited before readiness: "+code+"/"+signal+" "+stderr));}});
+   });
+   console.log("[e2e] static server ready:",baseUrl);
+   let launchTimer;
+   browser=await Promise.race([
+    chromium.launch({headless:true}),
+    new Promise((_,reject)=>{launchTimer=setTimeout(()=>reject(new Error("Chromium launch timed out after 20 seconds")),20000);})
+   ]);
+   clearTimeout(launchTimer);
+   console.log("[e2e] Chromium launched");
+  })();
+ }
+ await setupPromise;
+}
+async function cleanupBrowser(){
+ if(browser){await browser.close();browser=undefined;}
+ if(server){server.kill();server=undefined;}
+}
+process.on("exit",()=>{if(server)server.kill();});
+
 
 test("browser: institutional workspace, role management and real PDF card generation",{timeout:120000},async()=>{
+ await ensureBrowser();
  state.invited=[];state.roles=[];state.batchCalls=[];state.paymentRequests=[];state.members=[{id:"member-1",user_id:"member-user-1",email:"staff@example.org",role:"editor",joined_at:"2026-12-20T10:00:00Z"}];
  const page=await browser.newPage({acceptDownloads:true});
  tracePage(page,"owner");
@@ -160,6 +172,7 @@ test("browser: institutional workspace, role management and real PDF card genera
 
 
 test("browser: individual Photo Studio produces an automatic portrait preview",{timeout:60000},async()=>{
+ await ensureBrowser();
  const page=await browser.newPage();
  await page.goto(baseUrl+"/",{waitUntil:"commit",timeout:15000});
  await page.waitForFunction(()=>window.JoesStudioMonetization&&window.JoesStudentBatch,{timeout:20000});
@@ -178,6 +191,8 @@ test("browser: individual Photo Studio produces an automatic portrait preview",{
 });
 
 test("browser: Mobile Money request stays pending until administrator approval",{timeout:60000},async()=>{
+ await ensureBrowser();
+ try {
  state.paymentRequests=[];state.batchCalls=[];
  const freeStatus={...activeStatus,user:{id:"free-user",email:"free@example.org",phone:null},subscription:{user_id:"free-user",plan:"free",status:"active",starts_at:null,expires_at:null},entitlements:{...activeStatus.entitlements,plan:"free",active:false,included_batch_actions:2,custom_templates:false,custom_watermark:false,team_seats:1},features:{batch_allowed:true,custom_templates:false,custom_watermark:false,white_background:false,custom_background:false,bulk_tools:false,watermark_mandatory:true},team:null,team_invitations:[]};
  const userPage=await browser.newPage();
@@ -216,4 +231,7 @@ test("browser: Mobile Money request stays pending until administrator approval",
  await adminPage.getByText("Payment approved; plan activated.",{exact:true}).waitFor();
  assert.equal(state.paymentRequests[0].status,"approved");
  await adminPage.close();
+ } finally {
+  await cleanupBrowser();
+ }
 });
