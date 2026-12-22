@@ -220,7 +220,7 @@ test("export presets preserve the four-card landscape default and enforce premiu
   assert.ok(api.includes("cardsPerPage > 40"));
   assert.ok(presets.includes("Standard A4 · Landscape · 4/page"));
   assert.ok(presets.includes("cardsPerPage: 4, resolution: 300"));
-  assert.ok(presets.includes('action: "apply", premium: preset.premium === true'));
+  assert.ok(presets.includes('action: "apply", preset_id: preset.savedPreset ? "custom" : preset.id'));
   assert.ok(presets.includes('action: "save_custom"'));
   assert.ok(presets.includes(".slice(0, 8)"));
   assert.ok(batch.includes('orientation: "landscape"'));
