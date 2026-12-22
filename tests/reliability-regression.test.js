@@ -125,8 +125,8 @@ test("image processing allowances are tiered and reserved atomically", () => {
   assert.match(lib, /business:\{label:"Business"[^}]*image_processing_limit:3000/);
   assert.match(lib, /institution:\{label:"Institution"[^}]*image_processing_limit:10000/);
   assert.match(billing, /rpc\/reserve_image_processing/);
-  assert.match(billing, /rpc\/complete_image_processing/);
-  assert.match(billing, /rpc\/release_image_processing/);
+  assert.match(billing, /const rpc=action==="complete_image_processing"\?"complete_image_processing":"release_image_processing"/);
+  assert.match(billing, /L\.db\("rpc\/"\+rpc/);
   assert.match(monetization, /Images processed this month:/);
   assert.match(monetization, /action:"reserve_image_processing"/);
   assert.match(batch, /!isPreview && window\.JoesStudioImageQuota\?\.run/);
