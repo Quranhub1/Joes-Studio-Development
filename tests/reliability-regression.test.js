@@ -161,6 +161,26 @@ test("batch photo quality review tracks per-student reports and warns before PDF
 
 
 
+
+test("individual card editor authorizes every save and regeneration on the server", () => {
+  const api = read("api/card-editor.js");
+  const editor = read("static/individual-card-editor.js");
+  const html = read("index.html");
+  assert.match(api, /L\.requireUser\(req\)/);
+  assert.match(api, /L\.effectiveAccessFor\(user\.id, user\.email\)/);
+  assert.match(api, /L\.entitlementFor\(access\.subscription, isAdmin\)/);
+  assert.match(api, /if \(!entitlement\.active\)/);
+  assert.match(api, /L\.canGenerateForRole\(access\.role\)/);
+  assert.match(api, /action === "save_card"/);
+  assert.match(api, /action === "regenerate"/);
+  assert.match(api, /MAX_VALUE_LENGTH = 500/);
+  assert.match(editor, /authorize\(\{ action: "save_card"/);
+  assert.match(editor, /authorize\(\{ action: "regenerate" \}\)/);
+  assert.match(editor, /Object\.assign\(row, result\.changes\)/);
+  assert.match(editor, /getAccessToken\?\.\(\)/);
+  assert.match(html, /individual-card-editor\.js/);
+});
+
 test("batch pre-generation validation summarizes unmapped fields and missing data safely", () => {
   const batch = read("static/student-batch.js");
   assert.match(batch, /batchValidationSummary\(\)/);
