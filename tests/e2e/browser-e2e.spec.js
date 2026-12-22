@@ -14,6 +14,10 @@ const activeStatus={
  pricing:{institution:300000,plans:{institution:{amount_ugx:300000,duration_days:365,team_seats:25}}},
  team:null,team_invitations:[]
 };
+function tracePage(page,label){
+ page.on("pageerror",error=>console.error("[e2e:"+label+"] page error:",error.message));
+ page.on("requestfailed",request=>console.error("[e2e:"+label+"] request failed:",request.url(),request.failure()?.errorText||"unknown"));
+}
 async function mockApi(page,status=activeStatus){
  await page.route("**/api/**",async route=>{
   const url=new URL(route.request().url()),path=url.pathname;
@@ -56,9 +60,10 @@ async function mockApi(page,status=activeStatus){
   return route.fulfill({status:404,contentType:"application/json",body:JSON.stringify({error:"Unmocked API route"})});
  });
 }
-test("browser: institutional workspace, role management and real PDF card generation",async()=>{
+test("browser: institutional workspace, role management and real PDF card generation",{timeout:120000},async()=>{
  state.invited=[];state.roles=[];state.batchCalls=[];state.paymentRequests=[];state.members=[{id:"member-1",user_id:"member-user-1",email:"staff@example.org",role:"editor",joined_at:"2026-12-20T10:00:00Z"}];
  const page=await browser.newPage({acceptDownloads:true});
+ tracePage(page,"owner");
  await page.addInitScript(()=>sessionStorage.setItem("joesStudioSession",JSON.stringify({access_token:"e2e-access-token",refresh_token:"e2e-refresh-token",expires_at:1890000000,token_type:"bearer"})));
  await mockApi(page);
  await page.goto(baseUrl+"/",{waitUntil:"commit",timeout:15000});
@@ -77,6 +82,7 @@ test("browser: institutional workspace, role management and real PDF card genera
  assert.equal(state.invited[0].email,"new.staff@example.org");
  const inviteeStatus={...activeStatus,user:{id:"invitee-user",email:"new.staff@example.org",phone:null},subscription:{user_id:"invitee-user",plan:"free",status:"active",starts_at:null,expires_at:null},entitlements:{...activeStatus.entitlements,plan:"free",active:false,custom_templates:false,custom_watermark:false},team:null,team_invitations:[state.invited[0]]};
  const inviteePage=await browser.newPage();
+ tracePage(inviteePage,"invitee");
  await inviteePage.addInitScript(()=>sessionStorage.setItem("joesStudioSession",JSON.stringify({access_token:"invitee-token",refresh_token:"invitee-refresh",expires_at:1890000000,token_type:"bearer"})));
  await mockApi(inviteePage,inviteeStatus);
  await inviteePage.goto(baseUrl+"/",{waitUntil:"commit",timeout:15000});
@@ -142,7 +148,7 @@ test.before(async()=>{
 test.after(async()=>{if(browser)await browser.close();if(server)server.kill();});
 
 
-test("browser: individual Photo Studio produces an automatic portrait preview",async()=>{
+test("browser: individual Photo Studio produces an automatic portrait preview",{timeout:60000},async()=>{
  const page=await browser.newPage();
  await page.goto(baseUrl+"/",{waitUntil:"commit",timeout:15000});
  await page.waitForFunction(()=>window.JoesStudioMonetization&&window.JoesStudentBatch,{timeout:20000});
@@ -160,10 +166,11 @@ test("browser: individual Photo Studio produces an automatic portrait preview",a
  await page.close();
 });
 
-test("browser: Mobile Money request stays pending until administrator approval",async()=>{
+test("browser: Mobile Money request stays pending until administrator approval",{timeout:60000},async()=>{
  state.paymentRequests=[];state.batchCalls=[];
  const freeStatus={...activeStatus,user:{id:"free-user",email:"free@example.org",phone:null},subscription:{user_id:"free-user",plan:"free",status:"active",starts_at:null,expires_at:null},entitlements:{...activeStatus.entitlements,plan:"free",active:false,included_batch_actions:2,custom_templates:false,custom_watermark:false,team_seats:1},features:{batch_allowed:true,custom_templates:false,custom_watermark:false,white_background:false,custom_background:false,bulk_tools:false,watermark_mandatory:true},team:null,team_invitations:[]};
  const userPage=await browser.newPage();
+ tracePage(userPage,"free-user");
  await userPage.addInitScript(()=>sessionStorage.setItem("joesStudioSession",JSON.stringify({access_token:"free-user-token",refresh_token:"free-user-refresh",expires_at:1890000000,token_type:"bearer"})));
  await mockApi(userPage,freeStatus);
  await userPage.goto(baseUrl+"/",{waitUntil:"commit",timeout:15000});
@@ -183,6 +190,7 @@ test("browser: Mobile Money request stays pending until administrator approval",
 
  const adminStatus={...activeStatus,is_admin:true,user:{id:"admin-user",email:"admin@example.org",phone:null},team:null,team_invitations:[]};
  const adminPage=await browser.newPage();
+ tracePage(adminPage,"admin");
  await adminPage.addInitScript(()=>sessionStorage.setItem("joesStudioSession",JSON.stringify({access_token:"admin-e2e-token",refresh_token:"admin-e2e-refresh",expires_at:1890000000,token_type:"bearer"})));
  await mockApi(adminPage,adminStatus);
  adminPage.on("dialog",dialog=>dialog.accept());
