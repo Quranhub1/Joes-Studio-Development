@@ -2742,11 +2742,11 @@
       if (warnings.length) {
         status.textContent = summary.rowCount && this.state.templateFile ? "Review warnings" : "Needs setup";
         status.className = "rounded-full bg-amber-100 px-2 py-1 text-[10px] font-semibold text-amber-800";
-        details.innerHTML = '<div class="mb-2 text-slate-500">' + summary.rowCount + " record(s) • " + summary.fieldCount + " detected template field(s)</div><ul class=\\"list-disc pl-5 space-y-1\\">" + warnings.map(warning => "<li>" + escapeHtml(warning) + "</li>").join("") + "</ul><p class=\\"mt-2 text-[10px] text-slate-400\\">This check identifies likely missing data; it does not guarantee that every template will render correctly.</p>";
+        details.innerHTML = '<div class="mb-2 text-slate-500">' + summary.rowCount + " record(s) • " + summary.fieldCount + " detected template field(s)</div><ul class='list-disc pl-5 space-y-1'>" + warnings.map(warning => "<li>" + escapeHtml(warning) + "</li>").join("") + "</ul><p class='mt-2 text-[10px] text-slate-400'>This check identifies likely missing data; it does not guarantee that every template will render correctly.</p>";
       } else {
         status.textContent = "Ready to review";
         status.className = "rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-semibold text-emerald-800";
-        details.innerHTML = '<div class="text-slate-600">' + summary.rowCount + " record(s) checked. No unmapped text fields or obvious missing values were detected.</div><p class=\\"mt-2 text-[10px] text-slate-400\\">Preview a few records before exporting. Photo matching is filename-based and should be visually confirmed.</p>";
+        details.innerHTML = '<div class="text-slate-600">' + summary.rowCount + " record(s) checked. No unmapped text fields or obvious missing values were detected.</div><p class='mt-2 text-[10px] text-slate-400'>Preview a few records before exporting. Photo matching is filename-based and should be visually confirmed.</p>";
       }
     },
 
