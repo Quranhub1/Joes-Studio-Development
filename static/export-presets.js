@@ -113,7 +113,7 @@
     let premiumAllowed = false;
 
     function options() {
-      return [...BUILT_INS, ...saved().map((preset, index) => ({ id: "saved-" + index, name: preset.name, premium: true, settings: preset.settings }))];
+      return [...BUILT_INS, ...saved().map((preset, index) => ({ id: "saved-" + index, name: preset.name, premium: true, savedPreset: true, settings: preset.settings }))];
     }
     function renderOptions() {
       const previous = select.value;
@@ -148,7 +148,7 @@
       const preset = options().find(item => item.id === select.value);
       if (!preset) return;
       try {
-        const result = await authorize({ action: "apply", premium: preset.premium === true, settings: preset.settings });
+        const result = await authorize({ action: "apply", preset_id: preset.savedPreset ? "custom" : preset.id, settings: preset.settings });
         applySettings(result.settings);
       } catch (error) {
         note.classList.remove("hidden");
