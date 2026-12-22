@@ -60,6 +60,33 @@ async function mockApi(page,status=activeStatus){
   return route.fulfill({status:404,contentType:"application/json",body:JSON.stringify({error:"Unmocked API route"})});
  });
 }
+test.before({timeout:35000},async()=>{
+ console.log("[e2e] starting local static server");
+ server=spawn(process.execPath,["tests/e2e/server.js"],{cwd:process.cwd(),stdio:["ignore","pipe","pipe"]});
+ let stderr="";
+ server.stderr.on("data",chunk=>{stderr+=chunk.toString();});
+ baseUrl=await new Promise((resolve,reject)=>{
+  let settled=false;
+  const timeout=setTimeout(()=>{if(!settled){settled=true;reject(new Error("Static server did not announce readiness within 10 seconds. "+stderr));}},10000);
+  server.stdout.on("data",chunk=>{
+   const line=chunk.toString();
+   const match=line.match(/Joes Studio E2E server ready at (http:\/\/127\.0\.0\.1:\d+)/);
+   if(match&&!settled){settled=true;clearTimeout(timeout);resolve(match[1]);}
+  });
+  server.once("error",error=>{if(!settled){settled=true;clearTimeout(timeout);reject(error);}});
+  server.once("exit",(code,signal)=>{if(!settled){settled=true;clearTimeout(timeout);reject(new Error("Static server exited before readiness: "+code+"/"+signal+" "+stderr));}});
+ });
+ console.log("[e2e] static server ready:",baseUrl);
+ let launchTimer;
+ browser=await Promise.race([
+  chromium.launch({headless:true}),
+  new Promise((_,reject)=>{launchTimer=setTimeout(()=>reject(new Error("Chromium launch timed out after 20 seconds")),20000);})
+ ]);
+ clearTimeout(launchTimer);
+ console.log("[e2e] Chromium launched");
+});
+test.after(async()=>{if(browser)await browser.close();if(server)server.kill();});
+
 test("browser: institutional workspace, role management and real PDF card generation",{timeout:120000},async()=>{
  state.invited=[];state.roles=[];state.batchCalls=[];state.paymentRequests=[];state.members=[{id:"member-1",user_id:"member-user-1",email:"staff@example.org",role:"editor",joined_at:"2026-12-20T10:00:00Z"}];
  const page=await browser.newPage({acceptDownloads:true});
@@ -128,32 +155,7 @@ test("browser: institutional workspace, role management and real PDF card genera
  assert.ok(!state.batchCalls.includes("consume_batch"),"PDF download must not consume a separate batch-action credit");
  await page.close();
 });
-test.before({timeout:35000},async()=>{
- console.log("[e2e] starting local static server");
- server=spawn(process.execPath,["tests/e2e/server.js"],{cwd:process.cwd(),stdio:["ignore","pipe","pipe"]});
- let stderr="";
- server.stderr.on("data",chunk=>{stderr+=chunk.toString();});
- baseUrl=await new Promise((resolve,reject)=>{
-  let settled=false;
-  const timeout=setTimeout(()=>{if(!settled){settled=true;reject(new Error("Static server did not announce readiness within 10 seconds. "+stderr));}},10000);
-  server.stdout.on("data",chunk=>{
-   const line=chunk.toString();
-   const match=line.match(/Joes Studio E2E server ready at (http:\/\/127\.0\.0\.1:\d+)/);
-   if(match&&!settled){settled=true;clearTimeout(timeout);resolve(match[1]);}
-  });
-  server.once("error",error=>{if(!settled){settled=true;clearTimeout(timeout);reject(error);}});
-  server.once("exit",(code,signal)=>{if(!settled){settled=true;clearTimeout(timeout);reject(new Error("Static server exited before readiness: "+code+"/"+signal+" "+stderr));}});
- });
- console.log("[e2e] static server ready:",baseUrl);
- let launchTimer;
- browser=await Promise.race([
-  chromium.launch({headless:true}),
-  new Promise((_,reject)=>{launchTimer=setTimeout(()=>reject(new Error("Chromium launch timed out after 20 seconds")),20000);})
- ]);
- clearTimeout(launchTimer);
- console.log("[e2e] Chromium launched");
-});
-test.after(async()=>{if(browser)await browser.close();if(server)server.kill();});
+
 
 
 test("browser: individual Photo Studio produces an automatic portrait preview",{timeout:60000},async()=>{
