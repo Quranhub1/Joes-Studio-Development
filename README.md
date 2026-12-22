@@ -95,3 +95,8 @@ node --test tests/e2e/browser-e2e.spec.js
 ```
 
 The Vercel project is connected to this repository's main branch for production deployments. Verify that the intended commit reaches a READY production deployment before describing a change as live. GitHub commits, successful tests and a production deployment are separate release checks.
+
+
+## Student Batch export presets
+
+Student Batch includes a standard A4 landscape profile with four cards per page, plus paid profiles for higher-density sheets, 600 DPI output, US Letter and portrait layouts. Pro, Business and Institution users can save up to eight named custom presets in the current browser. Custom presets remain local to the device and do not sync. The API rechecks plan status and institutional role for every premium apply/save action; browser-side visibility is not the authorization boundary.
