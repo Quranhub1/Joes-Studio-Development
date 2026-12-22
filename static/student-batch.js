@@ -289,25 +289,60 @@
         return;
       }
       const list = document.createElement("ul");
-      list.className = "mt-2 space-y-2";
-      flagged.slice(0, 30).forEach(item => {
+      list.className = "mt-2 space-y-3";
+      reports.slice(0, 30).forEach(item => {
         const li = document.createElement("li");
-        li.className = "rounded-md border border-amber-200 bg-amber-50 p-2 text-amber-900";
+        li.className = item.warnings.length
+          ? "rounded-md border border-amber-200 bg-amber-50 p-3 text-amber-900"
+          : "rounded-md border border-slate-200 bg-white p-3 text-slate-700";
         const title = document.createElement("div");
         title.className = "font-semibold";
         title.textContent = item.label + " · " + item.width + " × " + item.height + " px";
         li.appendChild(title);
+        if (item.sourcePreview || item.outputPreview) {
+          const previews = document.createElement("div");
+          previews.className = "mt-2 grid grid-cols-2 gap-3";
+          [["Original", item.sourcePreview], ["Enhanced", item.outputPreview]].forEach(([label, src]) => {
+            const figure = document.createElement("figure");
+            figure.className = "min-w-0";
+            const caption = document.createElement("figcaption");
+            caption.className = "mb-1 text-[10px] font-semibold";
+            caption.textContent = label;
+            figure.appendChild(caption);
+            if (src) {
+              const image = document.createElement("img");
+              image.src = src;
+              image.alt = label + " portrait for " + item.label;
+              image.loading = "lazy";
+              image.className = "h-28 w-full rounded-md border border-slate-200 bg-white object-contain";
+              figure.appendChild(image);
+            } else {
+              const missing = document.createElement("div");
+              missing.className = "flex h-28 items-center justify-center rounded-md border border-dashed border-slate-200 text-[10px] text-slate-400";
+              missing.textContent = "Preview unavailable";
+              figure.appendChild(missing);
+            }
+            previews.appendChild(figure);
+          });
+          li.appendChild(previews);
+        }
         const detail = document.createElement("div");
-        detail.className = "mt-1";
-        detail.textContent = item.warnings.join(" ");
+        detail.className = "mt-2 text-xs";
+        detail.textContent = item.warnings.length ? item.warnings.join(" ") : "No automatic quality flags. Visually confirm the portrait on the card.";
         li.appendChild(detail);
+        const replace = document.createElement("button");
+        replace.type = "button";
+        replace.className = "mt-2 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700";
+        replace.textContent = "Replace photo";
+        replace.addEventListener("click", () => this.choosePhotoReplacement(item));
+        li.appendChild(replace);
         list.appendChild(li);
       });
       host.appendChild(list);
-      if (flagged.length > 30) {
+      if (reports.length > 30) {
         const more = document.createElement("p");
         more.className = "mt-1 text-slate-500";
-        more.textContent = "And " + (flagged.length - 30) + " more flagged portraits.";
+        more.textContent = "Showing 30 of " + reports.length + " reviewed portraits.";
         host.appendChild(more);
       }
     },
