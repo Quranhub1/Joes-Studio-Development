@@ -2674,7 +2674,7 @@
             const header = this.state.mapping[field];
             const raw = header ? String(row?.[header] ?? "").trim() : "";
             if (!raw) return embedded;
-            if (/^(data:|blob:|https?:\\/\\/)/i.test(raw)) return true;
+            if (/^(data:|blob:|https?:\/\/)/i.test(raw)) return true;
             const clean = raw.split(/[\\\\/]/).pop().trim().toLowerCase();
             const stem = clean.replace(/\\.[^.]+$/, "");
             return embedded ||
