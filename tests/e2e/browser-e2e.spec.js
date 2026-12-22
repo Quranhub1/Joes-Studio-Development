@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const {spawn}=require("node:child_process");
 const {chromium}=require("playwright");
-let server,browser;
+let server,browser,baseUrl;
 const state={invited:[],roles:[],batchCalls:[],members:[{id:"member-1",user_id:"member-user-1",email:"staff@example.org",role:"editor",joined_at:"2026-12-20T10:00:00Z"}]};
 const activeStatus={
  user:{id:"institution-owner",email:"owner@example.org",phone:null},is_admin:false,
@@ -61,7 +61,7 @@ test("browser: institutional workspace, role management and real PDF card genera
  const page=await browser.newPage({acceptDownloads:true});
  await page.addInitScript(()=>sessionStorage.setItem("joesStudioSession",JSON.stringify({access_token:"e2e-access-token",refresh_token:"e2e-refresh-token",expires_at:1890000000,token_type:"bearer"})));
  await mockApi(page);
- await page.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded"});
+ await page.goto(baseUrl+"/",{waitUntil:"commit",timeout:15000});
  await page.waitForFunction(()=>window.JoesStudioMonetization&&window.JoesStudentBatch,{timeout:20000});
  const welcome=page.locator("#welcomeModal");
  if(await welcome.isVisible())await page.getByRole("button",{name:"Close template library"}).click();
@@ -79,7 +79,7 @@ test("browser: institutional workspace, role management and real PDF card genera
  const inviteePage=await browser.newPage();
  await inviteePage.addInitScript(()=>sessionStorage.setItem("joesStudioSession",JSON.stringify({access_token:"invitee-token",refresh_token:"invitee-refresh",expires_at:1890000000,token_type:"bearer"})));
  await mockApi(inviteePage,inviteeStatus);
- await inviteePage.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded"});
+ await inviteePage.goto(baseUrl+"/",{waitUntil:"commit",timeout:15000});
  const inviteeWelcome=inviteePage.locator("#welcomeModal");
  if(await inviteeWelcome.isVisible()) await inviteePage.getByRole("button",{name:"Close template library"}).click();
  await inviteePage.waitForFunction(()=>window.JoesStudioMonetization&&window.JoesStudentBatch,{timeout:20000});
@@ -123,8 +123,20 @@ test("browser: institutional workspace, role management and real PDF card genera
  await page.close();
 });
 test.before(async()=>{
- server=spawn(process.execPath,["tests/e2e/server.js"],{cwd:process.cwd(),stdio:"ignore"});
- await new Promise((resolve,reject)=>{let tries=0;const poll=()=>{const net=require("node:net").connect(4173,"127.0.0.1");net.on("connect",()=>{net.end();resolve();});net.on("error",()=>{if(++tries>80)reject(new Error("Static server did not start"));else setTimeout(poll,100);});};poll();});
+ server=spawn(process.execPath,["tests/e2e/server.js"],{cwd:process.cwd(),stdio:["ignore","pipe","pipe"]});
+ let stderr="";
+ server.stderr.on("data",chunk=>{stderr+=chunk.toString();});
+ baseUrl=await new Promise((resolve,reject)=>{
+  let settled=false;
+  const timeout=setTimeout(()=>{if(!settled){settled=true;reject(new Error("Static server did not announce readiness within 10 seconds. "+stderr));}},10000);
+  server.stdout.on("data",chunk=>{
+   const line=chunk.toString();
+   const match=line.match(/Joes Studio E2E server ready at (http:\/\/127\.0\.0\.1:\d+)/);
+   if(match&&!settled){settled=true;clearTimeout(timeout);resolve(match[1]);}
+  });
+  server.once("error",error=>{if(!settled){settled=true;clearTimeout(timeout);reject(error);}});
+  server.once("exit",(code,signal)=>{if(!settled){settled=true;clearTimeout(timeout);reject(new Error("Static server exited before readiness: "+code+"/"+signal+" "+stderr));}});
+ });
  browser=await chromium.launch({headless:true});
 });
 test.after(async()=>{if(browser)await browser.close();if(server)server.kill();});
@@ -132,7 +144,7 @@ test.after(async()=>{if(browser)await browser.close();if(server)server.kill();})
 
 test("browser: individual Photo Studio produces an automatic portrait preview",async()=>{
  const page=await browser.newPage();
- await page.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded"});
+ await page.goto(baseUrl+"/",{waitUntil:"commit",timeout:15000});
  await page.waitForFunction(()=>window.JoesStudioMonetization&&window.JoesStudentBatch,{timeout:20000});
  await page.evaluate(()=>{
   const row={Photo:"portrait.png",__embeddedPhoto:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p1sAAAAASUVORK5CYII="};
@@ -154,7 +166,7 @@ test("browser: Mobile Money request stays pending until administrator approval",
  const userPage=await browser.newPage();
  await userPage.addInitScript(()=>sessionStorage.setItem("joesStudioSession",JSON.stringify({access_token:"free-user-token",refresh_token:"free-user-refresh",expires_at:1890000000,token_type:"bearer"})));
  await mockApi(userPage,freeStatus);
- await userPage.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded"});
+ await userPage.goto(baseUrl+"/",{waitUntil:"commit",timeout:15000});
  const userWelcome=userPage.locator("#welcomeModal");
  if(await userWelcome.isVisible()) await userPage.getByRole("button",{name:"Close template library"}).click();
  await userPage.locator("#jsmAccountFallback").waitFor({state:"visible"});
@@ -174,7 +186,7 @@ test("browser: Mobile Money request stays pending until administrator approval",
  await adminPage.addInitScript(()=>sessionStorage.setItem("joesStudioSession",JSON.stringify({access_token:"admin-e2e-token",refresh_token:"admin-e2e-refresh",expires_at:1890000000,token_type:"bearer"})));
  await mockApi(adminPage,adminStatus);
  adminPage.on("dialog",dialog=>dialog.accept());
- await adminPage.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded"});
+ await adminPage.goto(baseUrl+"/",{waitUntil:"commit",timeout:15000});
  const adminWelcome=adminPage.locator("#welcomeModal");
  if(await adminWelcome.isVisible()) await adminPage.getByRole("button",{name:"Close template library"}).click();
  await adminPage.locator("#jsmAccountFallback").waitFor({state:"visible"});
