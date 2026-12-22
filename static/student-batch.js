@@ -2675,8 +2675,8 @@
             const raw = header ? String(row?.[header] ?? "").trim() : "";
             if (!raw) return embedded;
             if (/^(data:|blob:|https?:\/\/)/i.test(raw)) return true;
-            const clean = raw.split(/[\\\\/]/).pop().trim().toLowerCase();
-            const stem = clean.replace(/\\.[^.]+$/, "");
+            const clean = raw.split(/[\\/]/).pop().trim().toLowerCase();
+            const stem = clean.replace(/\.[^.]+$/, "");
             return embedded ||
               this.state.photoFiles.has(clean) ||
               this.state.photoFiles.has(stem) ||
