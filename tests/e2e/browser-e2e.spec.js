@@ -129,6 +129,7 @@ test("browser: institutional workspace, role management and real PDF card genera
  await page.close();
 });
 test.before(async()=>{
+ console.log("[e2e] starting local static server");
  server=spawn(process.execPath,["tests/e2e/server.js"],{cwd:process.cwd(),stdio:["ignore","pipe","pipe"]});
  let stderr="";
  server.stderr.on("data",chunk=>{stderr+=chunk.toString();});
@@ -143,8 +144,15 @@ test.before(async()=>{
   server.once("error",error=>{if(!settled){settled=true;clearTimeout(timeout);reject(error);}});
   server.once("exit",(code,signal)=>{if(!settled){settled=true;clearTimeout(timeout);reject(new Error("Static server exited before readiness: "+code+"/"+signal+" "+stderr));}});
  });
- browser=await chromium.launch({headless:true});
-});
+ console.log("[e2e] static server ready:",baseUrl);
+ let launchTimer;
+ browser=await Promise.race([
+  chromium.launch({headless:true}),
+  new Promise((_,reject)=>{launchTimer=setTimeout(()=>reject(new Error("Chromium launch timed out after 20 seconds")),20000);})
+ ]);
+ clearTimeout(launchTimer);
+ console.log("[e2e] Chromium launched");
+},{timeout:35000});
 test.after(async()=>{if(browser)await browser.close();if(server)server.kill();});
 
 
