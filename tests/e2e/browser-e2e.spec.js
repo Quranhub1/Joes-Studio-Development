@@ -128,7 +128,7 @@ test("browser: institutional workspace, role management and real PDF card genera
  assert.ok(!state.batchCalls.includes("consume_batch"),"PDF download must not consume a separate batch-action credit");
  await page.close();
 });
-test.before(async()=>{
+test.before({timeout:35000},async()=>{
  console.log("[e2e] starting local static server");
  server=spawn(process.execPath,["tests/e2e/server.js"],{cwd:process.cwd(),stdio:["ignore","pipe","pipe"]});
  let stderr="";
@@ -152,7 +152,7 @@ test.before(async()=>{
  ]);
  clearTimeout(launchTimer);
  console.log("[e2e] Chromium launched");
-},{timeout:35000});
+});
 test.after(async()=>{if(browser)await browser.close();if(server)server.kill();});
 
 
