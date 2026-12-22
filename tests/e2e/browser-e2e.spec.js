@@ -1,4 +1,5 @@
 const test=require("node:test");
+const {before,after}=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const {spawn}=require("node:child_process");
@@ -60,7 +61,7 @@ async function mockApi(page,status=activeStatus){
   return route.fulfill({status:404,contentType:"application/json",body:JSON.stringify({error:"Unmocked API route"})});
  });
 }
-test.before({timeout:35000},async()=>{
+before({timeout:35000},async()=>{
  console.log("[e2e] starting local static server");
  server=spawn(process.execPath,["tests/e2e/server.js"],{cwd:process.cwd(),stdio:["ignore","pipe","pipe"]});
  let stderr="";
@@ -85,7 +86,7 @@ test.before({timeout:35000},async()=>{
  clearTimeout(launchTimer);
  console.log("[e2e] Chromium launched");
 });
-test.after(async()=>{if(browser)await browser.close();if(server)server.kill();});
+after(async()=>{if(browser)await browser.close();if(server)server.kill();});
 
 test("browser: institutional workspace, role management and real PDF card generation",{timeout:120000},async()=>{
  state.invited=[];state.roles=[];state.batchCalls=[];state.paymentRequests=[];state.members=[{id:"member-1",user_id:"member-user-1",email:"staff@example.org",role:"editor",joined_at:"2026-12-20T10:00:00Z"}];
