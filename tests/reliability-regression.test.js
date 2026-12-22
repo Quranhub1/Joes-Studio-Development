@@ -160,6 +160,19 @@ test("batch photo quality review tracks per-student reports and warns before PDF
 });
 
 
+
+test("batch pre-generation validation summarizes unmapped fields and missing data safely", () => {
+  const batch = read("static/student-batch.js");
+  assert.match(batch, /batchValidationSummary\(\)/);
+  assert.match(batch, /rowsWithMissingValues/);
+  assert.match(batch, /rowsWithMissingPhotos/);
+  assert.match(batch, /ensureBatchValidationPanel\(\)/);
+  assert.match(batch, /renderBatchValidation\(\)/);
+  assert.match(batch, /warnings\.map\(warning => "<li>" \+ escapeHtml\(warning\)/);
+  assert.match(batch, /this\.renderBatchValidation\(\)/);
+  assert.match(batch, /Preview a few records before exporting/);
+});
+
 test("batch photo review provides before-and-after previews and per-student replacement", () => {
   const batch = read("static/student-batch.js");
   assert.match(batch, /makePhotoReviewThumbnail/);
