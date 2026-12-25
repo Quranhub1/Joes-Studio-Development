@@ -1,7 +1,7 @@
 const SUPABASE_URL = String(process.env.SUPABASE_URL || "").replace(/\/$/, "");
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || "";
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-const ADMIN_EMAIL = "kaigwaakram123@gmail.com", PAYMENT_PHONE = "0749846848", PAYMENT_RECIPIENT = "KABALI MADINA";
+const ADMIN_EMAIL = "kaigwaakram123@gmail.com", PAYMENT_PHONE = "0788326305", PAYMENT_RECIPIENT = "KABALI MADINA";
 const CREDIT_PACK_PRICE_UGX = Math.max(1, Math.floor(Number(process.env.CREDIT_PACK_PRICE_UGX || 10000) || 10000));
 const CREDIT_PACK_SIZE = 100;
 const ALLOWED_ORIGINS = String(process.env.ALLOWED_ORIGINS || "").split(",").map(x=>x.trim()).filter(Boolean);
